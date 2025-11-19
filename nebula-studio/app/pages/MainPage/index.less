@@ -1,0 +1,94 @@
+@import '@app/common.less';
+.nebulaStudioLayout {
+  min-width: @containerWidth;
+  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.studioInnerLayout {
+  height: calc(100vh - 64px);
+  flex: 1;
+  display: flex;
+}
+
+.studioSider {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #001529;
+  border-right: none;
+}
+
+.studioSider .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  overflow: hidden;
+}
+
+.studioSider :global(.ant-layout-sider-children) {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  overflow: hidden;
+}
+
+.studioContent {
+  height: calc(100vh - 64px);
+  overflow: auto;
+  padding: 16px;
+  background: #fff;
+}
+
+.studioRightLayout {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.studioMenu {
+  flex: 1;
+  overflow: auto;
+  height: auto;
+  background: transparent;
+  color: #fff;
+}
+.siderFooter {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  margin-top: auto;
+  width: 100%;
+}
+.siderFooterBtn {
+  color: #fff;
+  background: transparent;
+  border: none;
+}
+.siderLogo {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+.studioMenu :global(.ant-menu-item) {
+  margin: 0;
+}
+.studioMenu :global(.ant-menu-item a) {
+  color: #fff;
+}
+.studioMenu :global(.ant-menu-item-selected) {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+.studioMenu :global(.ant-menu-item-selected a) {
+  color: #fff;
+}

@@ -1,0 +1,212 @@
+@import '@app/common.less';
+
+.searchPage {
+  display: flex;
+  gap: 16px;
+  height: calc(100vh - 64px);
+  position: relative;
+}
+
+.leftColumn {
+  width: 64px;
+  flex-shrink: 0;
+  background: #f7f8fa;
+  border: 1px solid #e7e9ee;
+  border-radius: 8px;
+  padding: 8px 6px;
+  overflow: auto;
+  position: relative;
+}
+
+.operationItem {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: #2f3a4a;
+  cursor: pointer;
+  margin-bottom: 8px;
+  border: 1px solid transparent;
+}
+
+.operationItem:hover {
+  background: #eef7ff;
+  border-color: #d3ecff;
+}
+
+.operationIcon {
+  font-size: 20px;
+}
+
+.operationForm {
+  width: 280px;
+}
+
+.rightColumn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border: 1px solid #e7e9ee;
+  border-radius: 8px;
+  padding: 0 12px;
+  background: #f7f8fa;
+}
+
+.toolBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toolLabel {
+  font-size: 12px;
+  color: #6b778c;
+}
+
+/* Segmented 选中蓝色样式 */
+.search-header :global(.ant-segmented-item-selected) {
+  background: #1677ff;
+}
+.search-header :global(.ant-segmented-item-selected) :global(.ant-segmented-item-label) {
+  color: #fff;
+}
+.search-header :global(.ant-segmented-item-selected) {
+  color: #fff;
+}
+
+.search-header :global(.ant-segmented-thumb) {
+  background: #1677ff;
+}
+
+.groupDivider {
+  width: 1px;
+  height: 24px;
+  background: #e7e9ee;
+  margin: 0 6px;
+}
+
+.canvas {
+  flex: 1;
+  position: relative;
+  border: 1px solid #e7e9ee;
+  border-radius: 8px;
+  background: #fff;
+  margin-top: 12px;
+  overflow: hidden;
+}
+
+#searchSketchContainer {
+  position: absolute;
+  inset: 0;
+}
+
+.hoverPanel {
+  position: absolute;
+  left: 80px;
+  top: 0;
+  min-width: 420px;
+  max-width: 1000px;
+  max-height: calc(100vh - 64px);
+  background: #fff;
+  border: 1px solid #e7e9ee;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.12);
+  overflow: auto;
+  padding: 12px;
+  z-index: 10;
+}
+
+.hoverPanelTitle {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+.hoverPanelActions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.hoverPanelFooter {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+.searchTabs {
+  margin-bottom: 48px;
+}
+
+.tagGroupRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+.tagGroupRow :global(.ant-form-item) {
+  width: 180px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.tagGroupRowActions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+}
+
+.actionRowTop {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.edgeBox {
+  border: 1px solid #e7e9ee;
+  border-radius: 8px;
+  padding: 8px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.actionRow {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 1200px) {
+  .leftColumn {
+    width: 56px;
+  }
+}
+
+@media (max-width: 768px) {
+  .searchPage {
+    flex-direction: column;
+  }
+  .leftColumn {
+    width: 100%;
+    order: 1;
+  }
+  .rightColumn {
+    order: 2;
+  }
+}
