@@ -446,6 +446,7 @@ export default {
     menu: '搜索',
     start: '开始',
     nodeFilter: '节点筛选',
+    nodeSearch: '节点搜索',
     nodeExpand: '节点拓展',
     neighborNetwork: '邻居网络',
     pathQuery: '路径查询',

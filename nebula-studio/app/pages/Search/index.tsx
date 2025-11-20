@@ -1,19 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import {
-  Button,
-  Form,
-  Input,
-  InputNumber,
-  message,
-  Segmented,
-  Tooltip,
-  Tabs,
-  Select,
-  Upload,
-  Checkbox,
-  Radio,
-} from 'antd';
+import { Button, Form, Input, InputNumber, message, Segmented, Tooltip } from 'antd';
 import { useI18n } from '@vesoft-inc/i18n';
 import { useStore } from '@app/stores';
 import { trackPageView } from '@app/utils/stat';
@@ -21,9 +8,15 @@ import styles from './index.module.less';
 import { ISchemaEnum } from '@app/interfaces/schema';
 import { v4 as uuidv4 } from 'uuid';
 import Icon from '@app/components/Icon';
+import NodeSearchPanel from './panels/NodeSearchPanel';
+import NodeFilterPanel from './panels/NodeFilterPanel';
+import NodeExpandPanel from './panels/NodeExpandPanel';
+import NeighborNetworkPanel from './panels/NeighborNetworkPanel';
+import PathQueryPanel from './panels/PathQueryPanel';
 
 type OperationType =
   | 'start'
+  | 'nodeSearch'
   | 'nodeFilter'
   | 'nodeExpand'
   | 'neighborNetwork'
@@ -57,6 +50,7 @@ const SearchPage: React.FC = () => {
   const [tagGroups, setTagGroups] = useState<{ category: string[]; level1: string[]; level2: string[] }[]>([
     { category: [], level1: [], level2: [] },
   ]);
+  const [filterRules, setFilterRules] = useState<{ enabled: boolean }[]>([{ enabled: true }]);
   const [form] = Form.useForm();
 
   const buildAllOptions = (opts: { value: string; label: string }[]) => [{ value: '__ALL__', label: '全选' }, ...opts];
@@ -161,6 +155,7 @@ const SearchPage: React.FC = () => {
   const operations = useMemo(
     () => [
       { key: 'start', label: intl.get('search.start'), icon: 'icon-studio-btn-play' },
+      { key: 'nodeSearch', label: intl.get('search.nodeSearch'), icon: 'icon-Thumbnail-treeView' },
       { key: 'nodeFilter', label: intl.get('search.nodeFilter'), icon: 'icon-nav-filter' },
       { key: 'nodeExpand', label: intl.get('search.nodeExpand'), icon: 'icon-studio-console-zoomin' },
       { key: 'neighborNetwork', label: intl.get('search.neighborNetwork'), icon: 'icon-vesoft-sitemap-outline' },
@@ -188,7 +183,6 @@ const SearchPage: React.FC = () => {
   }, []);
 
   return (
-    // <div className={styles.searchPage} onMouseLeave={() => setHoverType(null)}></div>
     <div className={styles.searchPage}>
       <div className={styles.leftColumn}>
         {operations.map((op) => (
@@ -205,125 +199,22 @@ const SearchPage: React.FC = () => {
       {hoverType && (
         <div className={styles.hoverPanel}>
           <div className={styles.hoverPanelTitle}>{operations.find((i) => i.key === hoverType)?.label}</div>
-          {hoverType === 'nodeFilter' ? (
-            <Form form={form} layout="vertical" className={styles.searchTabs}>
-              <Tabs activeKey={activeTab} onChange={(k) => setActiveTab(k as any)}>
-                <Tabs.TabPane tab="VID 查询" key="vid">
-                  <Form.Item name={['vid', 'list']} label="请输入 VID">
-                    <Input.TextArea rows={4} placeholder="请输入 VID" />
-                  </Form.Item>
-                  <div className={styles.actionRow}>
-                    <Button
-                      onClick={() => {
-                        const data = sketchModel.editor?.schema?.getData?.();
-                        const vids = (data?.nodes || [])
-                          .slice(0, 10)
-                          .map((n: any) => n.name)
-                          .join('\n');
-                        form.setFieldsValue({ vid: { list: vids } });
-                        message.success('已填充示例 VID');
-                      }}
-                    >
-                      随机导入
-                    </Button>
-                    <Upload
-                      beforeUpload={(file) => {
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          form.setFieldsValue({ vid: { list: String(reader.result || '') } });
-                          message.success('文件已载入');
-                        };
-                        reader.readAsText(file);
-                        return false;
-                      }}
-                      showUploadList={false}
-                    >
-                      <Button>文件导入</Button>
-                    </Upload>
-                  </div>
-                </Tabs.TabPane>
-                <Tabs.TabPane tab="标签查询" key="tag">
-                  <div className={styles.actionRowTop}>
-                    <Button onClick={() => setTagGroups((prev) => [...prev, { category: [], level1: [], level2: [] }])}>新增</Button>
-                  </div>
-                  {tagGroups.map((g, idx) => {
-                    const nodeOptions = (sketchModel.editor?.schema?.getData?.()?.nodes || []).map((n: any) => ({
-                      value: n.name,
-                      label: n.name,
-                    }));
-                    const optionsWithAll = buildAllOptions(nodeOptions);
-                    return (
-                      <div key={idx} className={styles.tagGroupRow}>
-                        <Form.Item name={['tag', 'groups', idx, 'category']} rules={[{ required: true }]}> 
-                          <Select
-                            mode="multiple"
-                            placeholder="请选择标签分类"
-                            options={optionsWithAll}
-                            maxTagCount={1}
-                            maxTagPlaceholder={(omitted) => `+${omitted.length}`}
-                            onChange={(vals) => handleMultiSelectChange(['tag', 'groups', idx, 'category'], nodeOptions, vals as string[])}
-                            style={{ width: '100%' }}
-                          />
-                        </Form.Item>
-                        <Form.Item name={['tag', 'groups', idx, 'level1']} rules={[{ required: true }]}> 
-                          <Select
-                            mode="multiple"
-                            placeholder="请选择一级标签"
-                            options={optionsWithAll}
-                            maxTagCount={1}
-                            maxTagPlaceholder={(omitted) => `+${omitted.length}`}
-                            onChange={(vals) => handleMultiSelectChange(['tag', 'groups', idx, 'level1'], nodeOptions, vals as string[])}
-                            style={{ width: '100%' }}
-                          />
-                        </Form.Item>
-                        <Form.Item name={['tag', 'groups', idx, 'level2']} rules={[{ required: true }]}> 
-                          <Select
-                            mode="multiple"
-                            placeholder="请选择二级标签"
-                            options={optionsWithAll}
-                            maxTagCount={1}
-                            maxTagPlaceholder={(omitted) => `+${omitted.length}`}
-                            onChange={(vals) => handleMultiSelectChange(['tag', 'groups', idx, 'level2'], nodeOptions, vals as string[])}
-                            style={{ width: '100%' }}
-                          />
-                        </Form.Item>
-                        <div className={styles.tagGroupRowActions}>
-                          <Button danger size="small" disabled={tagGroups.length <= 1} onClick={() => removeTagGroup(idx)}>删除</Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <Form.Item name={['tag', 'limit']} label="结果数量限制" rules={[{ required: true }]}> 
-                    <InputNumber min={1} max={1000} style={{ width: '100%' }} />
-                  </Form.Item>
-                </Tabs.TabPane>
-                <Tabs.TabPane tab="子图查询" key="subgraph">
-                  <Form.Item name={['sub', 'vids']} label="VID" rules={[{ required: true }]}>
-                    <Select mode="tags" placeholder="请输入 VID，回车生成标签" style={{ width: '100%' }} />
-                  </Form.Item>
-                  <Form.Item name={['sub', 'step']} label="步数" rules={[{ required: true }]}>
-                    <InputNumber min={1} max={10} style={{ width: '100%' }} />
-                  </Form.Item>
-                  <Form.Item label="边类型" name={['sub', 'edges']} rules={[{ required: true }]}>
-                    <div className={styles.edgeBox}>
-                      <Checkbox.Group
-                        options={(sketchModel.editor?.schema?.getData?.()?.lines || []).map((l: any) => ({
-                          label: l.name,
-                          value: l.name,
-                        }))}
-                        style={{ width: '100%' }}
-                      />
-                    </div>
-                  </Form.Item>
-                  <Form.Item label="方向" name={['sub', 'direction']} rules={[{ required: true }]}>
-                    <Radio.Group>
-                      <Radio value="all">全部</Radio>
-                      <Radio value="out">正向</Radio>
-                      <Radio value="in">反向</Radio>
-                    </Radio.Group>
-                  </Form.Item>
-                </Tabs.TabPane>
-              </Tabs>
+          {hoverType === 'nodeSearch' ? (
+            <>
+              <div className={styles.hoverPanelBody}>
+                <NodeSearchPanel
+                  form={form}
+                  activeTab={activeTab}
+                  setActiveTab={setActiveTab}
+                  tagGroups={tagGroups}
+                  setTagGroups={setTagGroups}
+                  buildAllOptions={buildAllOptions}
+                  handleMultiSelectChange={handleMultiSelectChange}
+                  removeTagGroup={removeTagGroup}
+                  sketchModel={sketchModel}
+                  intl={intl}
+                />
+              </div>
               <div className={styles.hoverPanelFooter}>
                 <Button onClick={() => setHoverType(null)}>取消</Button>
                 <Button
@@ -338,7 +229,87 @@ const SearchPage: React.FC = () => {
                   确定
                 </Button>
               </div>
-            </Form>
+            </>
+          ) : hoverType === 'nodeFilter' ? (
+            <>
+              <div className={styles.hoverPanelBody}>
+                <NodeFilterPanel form={form} filterRules={filterRules} setFilterRules={setFilterRules} sketchModel={sketchModel} />
+              </div>
+              <div className={styles.hoverPanelFooter}>
+                <Button onClick={() => setHoverType(null)}>取消</Button>
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    form
+                      .validateFields()
+                      .then((values) => onSaveOperation(hoverType, values))
+                      .catch(() => {});
+                  }}
+                >
+                  确定
+                </Button>
+              </div>
+            </>
+          ) : hoverType === 'nodeExpand' ? (
+            <>
+              <div className={styles.hoverPanelBody}>
+                <NodeExpandPanel form={form} />
+              </div>
+              <div className={styles.hoverPanelFooter}>
+                <Button onClick={() => setHoverType(null)}>取消</Button>
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    form
+                      .validateFields()
+                      .then((values) => onSaveOperation(hoverType, values))
+                      .catch(() => {});
+                  }}
+                >
+                  确定
+                </Button>
+              </div>
+            </>
+          ) : hoverType === 'neighborNetwork' ? (
+            <>
+              <div className={styles.hoverPanelBody}>
+                <NeighborNetworkPanel form={form} />
+              </div>
+              <div className={styles.hoverPanelFooter}>
+                <Button onClick={() => setHoverType(null)}>取消</Button>
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    form
+                      .validateFields()
+                      .then((values) => onSaveOperation(hoverType, values))
+                      .catch(() => {});
+                  }}
+                >
+                  确定
+                </Button>
+              </div>
+            </>
+          ) : hoverType === 'pathQuery' ? (
+            <>
+              <div className={styles.hoverPanelBody}>
+                <PathQueryPanel form={form} />
+              </div>
+              <div className={styles.hoverPanelFooter}>
+                <Button onClick={() => setHoverType(null)}>取消</Button>
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    form
+                      .validateFields()
+                      .then((values) => onSaveOperation(hoverType, values))
+                      .catch(() => {});
+                  }}
+                >
+                  确定
+                </Button>
+              </div>
+            </>
           ) : (
             <Form layout="vertical">
               <Form.Item name="keyword" label={intl.get('common.keyword')}>

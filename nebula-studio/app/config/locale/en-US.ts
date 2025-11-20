@@ -476,6 +476,7 @@ export default {
     menu: 'Search',
     start: 'Start',
     nodeFilter: 'Node Filter',
+    nodeSearch: 'Node Search',
     nodeExpand: 'Node Expand',
     neighborNetwork: 'Neighbor Network',
     pathQuery: 'Path Query',
