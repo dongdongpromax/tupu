@@ -1,0 +1,102 @@
+import React from 'react';
+import { Button, Segmented, Tooltip, message } from 'antd';
+import Icon from '@app/components/Icon';
+import styles from '../index.module.less';
+
+const SearchToolbar: React.FC<{
+  intl: any;
+  onViewChange: (val: string | number) => void;
+  onOverview: () => void;
+}> = ({ intl, onViewChange, onOverview }) => {
+  return (
+    <div className={styles.header}>
+      <div className={styles.toolBar}>
+        <div className={styles.toolGroup}>
+          <span className={styles.toolLabel}>{intl.get('search.mode')}</span>
+          <Segmented
+            className={styles['search-header']}
+            options={[
+              { label: '2D', value: '2D' },
+              { label: '3D', value: '3D' },
+            ]}
+            onChange={onViewChange}
+            defaultValue={'2D'}
+          />
+        </div>
+        <div className={styles.groupDivider} />
+        <div className={styles.toolGroup}>
+          <span className={styles.toolLabel}>{intl.get('search.overview')}</span>
+          <Tooltip title={intl.get('search.overview')}>
+            <Button
+              onClick={() => {
+                onOverview();
+                message.info(intl.get('search.overview'));
+              }}
+            >
+              <Icon type={'icon-Thumbnail-treeView'} />
+            </Button>
+          </Tooltip>
+        </div>
+        <div className={styles.groupDivider} />
+        <div className={styles.toolGroup}>
+          <span className={styles.toolLabel}>{intl.get('search.weight')}</span>
+          <Tooltip title={intl.get('search.weightIn')}>
+            <Button onClick={() => message.info(intl.get('search.weightIn'))}>
+              <Icon type={'icon-topbar-autoSize'} />
+            </Button>
+          </Tooltip>
+          <Tooltip title={intl.get('search.weightOut')}>
+            <Button onClick={() => message.info(intl.get('search.weightOut'))}>
+              <Icon type={'icon-topbar-resetSize'} />
+            </Button>
+          </Tooltip>
+        </div>
+        <div className={styles.groupDivider} />
+        <div className={styles.toolGroup}>
+          <span className={styles.toolLabel}>{intl.get('search.monitor')}</span>
+          <Tooltip title={intl.get('common.log')}>
+            <Button onClick={() => message.info(intl.get('common.log'))}>
+              <Icon type={'icon-topbar-isolatedVertex'} />
+            </Button>
+          </Tooltip>
+          <Tooltip title={intl.get('common.table')}>
+            <Button onClick={() => message.info(intl.get('common.table'))}>
+              <Icon type={'icon-topbar-edgeClustering'} />
+            </Button>
+          </Tooltip>
+          <Tooltip title={intl.get('common.graph')}>
+            <Button onClick={() => message.info(intl.get('common.graph'))}>
+              <Icon type={'icon-topbar-circle'} />
+            </Button>
+          </Tooltip>
+        </div>
+        <div className={styles.groupDivider} />
+        <div className={styles.toolGroup}>
+          <span className={styles.toolLabel}>{intl.get('search.edit')}</span>
+          <Tooltip title={intl.get('search.edit')}>
+            <Button onClick={() => message.info(intl.get('search.edit'))}>
+              <Icon type={'icon-studio-btn-edit'} />
+            </Button>
+          </Tooltip>
+          <Tooltip title={intl.get('search.save')}>
+            <Button onClick={() => message.success(intl.get('search.save'))}>
+              <Icon type={'icon-studio-btn-save'} />
+            </Button>
+          </Tooltip>
+          <Tooltip title={intl.get('common.prev')}>
+            <Button onClick={() => message.info(intl.get('common.prev'))}>
+              <Icon type={'icon-list-left'} />
+            </Button>
+          </Tooltip>
+          <Tooltip title={intl.get('common.continue')}>
+            <Button onClick={() => message.info(intl.get('common.continue'))}>
+              <Icon type={'icon-list-right'} />
+            </Button>
+          </Tooltip>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SearchToolbar;

@@ -35,7 +35,7 @@ const MainPage = () => {
           <Link to="/welcome" className="siderLogo">
             <img src={logo} alt="logo" height={32} />
           </Link>
-          <SidebarMenu collapsed={collapsed} />
+          <SidebarMenu />
         </div>
         <div className="siderFooter">
           <Tooltip title={collapsed ? '展开菜单' : '缩小菜单'}>
@@ -75,7 +75,7 @@ const MainPage = () => {
   );
 };
 
-const SidebarMenu = (props: { collapsed?: boolean }) => {
+const SidebarMenu = () => {
   const { pathname } = useLocation();
   const [activeKey, setActiveKey] = useState<string>('');
   const { intl, currentLocale } = useI18n();
@@ -96,7 +96,6 @@ const SidebarMenu = (props: { collapsed?: boolean }) => {
     <Menu
       mode="inline"
       theme="dark"
-      inlineCollapsed={props.collapsed}
       className="studioMenu"
       selectedKeys={[activeKey]}
       items={items}

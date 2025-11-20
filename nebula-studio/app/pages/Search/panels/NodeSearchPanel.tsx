@@ -63,7 +63,7 @@ const NodeSearchPanel: React.FC<{
         </Tabs.TabPane>
         <Tabs.TabPane tab="标签查询" key="tag">
           <div className={styles.actionRowTop}>
-            <Button onClick={() => setTagGroups((prev: any) => [...prev, { category: [], level1: [], level2: [] }])}>新增</Button>
+            <Button type="primary" onClick={() => setTagGroups((prev: any) => [...prev, { category: [], level1: [], level2: [] }])}>新增</Button>
           </div>
           <div className={styles.panelSection}>
           {tagGroups.map((_, idx) => {

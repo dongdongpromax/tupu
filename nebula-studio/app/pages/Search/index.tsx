@@ -1,20 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Button, Form, Input, InputNumber, message, Segmented, Tooltip } from 'antd';
+import { Form, message } from 'antd';
 import { useI18n } from '@vesoft-inc/i18n';
 import { useStore } from '@app/stores';
 import { trackPageView } from '@app/utils/stat';
 import styles from './index.module.less';
 import { ISchemaEnum } from '@app/interfaces/schema';
 import { v4 as uuidv4 } from 'uuid';
-import Icon from '@app/components/Icon';
-import NodeSearchPanel from './panels/NodeSearchPanel';
-import NodeFilterPanel from './panels/NodeFilterPanel';
-import NodeExpandPanel from './panels/NodeExpandPanel';
-import NeighborNetworkPanel from './panels/NeighborNetworkPanel';
-import PathQueryPanel from './panels/PathQueryPanel';
+import OperationSidebar from './components/OperationSidebar';
+import HoverPanel from './components/HoverPanel';
+import SearchToolbar from './components/SearchToolbar';
 
-type OperationType =
+export type OperationType =
   | 'start'
   | 'nodeSearch'
   | 'nodeFilter'
@@ -24,21 +21,6 @@ type OperationType =
   | 'propertyQuery'
   | 'graphAlgo'
   | 'listPanel';
-
-const OperationItem: React.FC<{
-  type: OperationType;
-  label: string;
-  icon: string;
-  onHover: (type: OperationType) => void;
-}> = ({ type, label, icon, onHover }) => {
-  return (
-    <Tooltip title={label} placement="right">
-      <div className={styles.operationItem} onMouseEnter={() => onHover(type)}>
-        <Icon type={icon} className={styles.operationIcon} />
-      </div>
-    </Tooltip>
-  );
-};
 
 const SearchPage: React.FC = () => {
   const { intl } = useI18n();
@@ -94,7 +76,15 @@ const SearchPage: React.FC = () => {
   const initEditor = useCallback(async () => {
     if (!editorRef.current) return;
     await sketchModel.initEditor({ container: editorRef.current as any });
-    loadFakeGraph();
+    const tryRender = () => {
+      const rect = editorRef.current?.getBoundingClientRect();
+      if (rect && rect.width > 0 && rect.height > 0) {
+        loadFakeGraph();
+      } else {
+        setTimeout(tryRender, 50);
+      }
+    };
+    requestAnimationFrame(tryRender);
   }, [editorRef.current]);
 
   useEffect(() => {
@@ -106,7 +96,6 @@ const SearchPage: React.FC = () => {
 
   useEffect(() => {
     if (!hoverType) {
-      form.resetFields();
       setTagGroups([{ category: [], level1: [], level2: [] }]);
       setActiveTab('vid');
     }
@@ -184,245 +173,38 @@ const SearchPage: React.FC = () => {
 
   return (
     <div className={styles.searchPage}>
-      <div className={styles.leftColumn}>
-        {operations.map((op) => (
-          <OperationItem
-            key={op.key}
-            type={op.key as OperationType}
-            label={op.label}
-            icon={op.icon}
-            onHover={(t) => setHoverType(t)}
-          />
-        ))}
-      </div>
+      <OperationSidebar operations={operations} onHover={(t) => setHoverType(t)} />
 
       {hoverType && (
-        <div className={styles.hoverPanel}>
-          <div className={styles.hoverPanelTitle}>{operations.find((i) => i.key === hoverType)?.label}</div>
-          {hoverType === 'nodeSearch' ? (
-            <>
-              <div className={styles.hoverPanelBody}>
-                <NodeSearchPanel
-                  form={form}
-                  activeTab={activeTab}
-                  setActiveTab={setActiveTab}
-                  tagGroups={tagGroups}
-                  setTagGroups={setTagGroups}
-                  buildAllOptions={buildAllOptions}
-                  handleMultiSelectChange={handleMultiSelectChange}
-                  removeTagGroup={removeTagGroup}
-                  sketchModel={sketchModel}
-                  intl={intl}
-                />
-              </div>
-              <div className={styles.hoverPanelFooter}>
-                <Button onClick={() => setHoverType(null)}>取消</Button>
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    form
-                      .validateFields()
-                      .then((values) => onSaveOperation(hoverType, values))
-                      .catch(() => {});
-                  }}
-                >
-                  确定
-                </Button>
-              </div>
-            </>
-          ) : hoverType === 'nodeFilter' ? (
-            <>
-              <div className={styles.hoverPanelBody}>
-                <NodeFilterPanel form={form} filterRules={filterRules} setFilterRules={setFilterRules} sketchModel={sketchModel} />
-              </div>
-              <div className={styles.hoverPanelFooter}>
-                <Button onClick={() => setHoverType(null)}>取消</Button>
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    form
-                      .validateFields()
-                      .then((values) => onSaveOperation(hoverType, values))
-                      .catch(() => {});
-                  }}
-                >
-                  确定
-                </Button>
-              </div>
-            </>
-          ) : hoverType === 'nodeExpand' ? (
-            <>
-              <div className={styles.hoverPanelBody}>
-                <NodeExpandPanel form={form} />
-              </div>
-              <div className={styles.hoverPanelFooter}>
-                <Button onClick={() => setHoverType(null)}>取消</Button>
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    form
-                      .validateFields()
-                      .then((values) => onSaveOperation(hoverType, values))
-                      .catch(() => {});
-                  }}
-                >
-                  确定
-                </Button>
-              </div>
-            </>
-          ) : hoverType === 'neighborNetwork' ? (
-            <>
-              <div className={styles.hoverPanelBody}>
-                <NeighborNetworkPanel form={form} />
-              </div>
-              <div className={styles.hoverPanelFooter}>
-                <Button onClick={() => setHoverType(null)}>取消</Button>
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    form
-                      .validateFields()
-                      .then((values) => onSaveOperation(hoverType, values))
-                      .catch(() => {});
-                  }}
-                >
-                  确定
-                </Button>
-              </div>
-            </>
-          ) : hoverType === 'pathQuery' ? (
-            <>
-              <div className={styles.hoverPanelBody}>
-                <PathQueryPanel form={form} />
-              </div>
-              <div className={styles.hoverPanelFooter}>
-                <Button onClick={() => setHoverType(null)}>取消</Button>
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    form
-                      .validateFields()
-                      .then((values) => onSaveOperation(hoverType, values))
-                      .catch(() => {});
-                  }}
-                >
-                  确定
-                </Button>
-              </div>
-            </>
-          ) : (
-            <Form layout="vertical">
-              <Form.Item name="keyword" label={intl.get('common.keyword')}>
-                <Input placeholder={intl.get('common.keyword')} />
-              </Form.Item>
-              <Form.Item name="limit" label="Limit" initialValue={10}>
-                <InputNumber min={1} max={100} style={{ width: '100%' }} />
-              </Form.Item>
-              <Form.Item name="depth" label="Depth" initialValue={2}>
-                <InputNumber min={1} max={5} style={{ width: '100%' }} />
-              </Form.Item>
-              <Form.Item name="source" label="Source VID">
-                <Input placeholder="Enter source vid" />
-              </Form.Item>
-              <Form.Item name="target" label="Target VID">
-                <Input placeholder="Enter target vid" />
-              </Form.Item>
-              <Form.Item name="weight" label="Weight">
-                <InputNumber min={0} max={1000} style={{ width: '100%' }} />
-              </Form.Item>
-            </Form>
-          )}
-        </div>
+        <HoverPanel
+          hoverType={hoverType}
+          currentLabel={operations.find((i) => i.key === hoverType)?.label || ''}
+          form={form}
+          intl={intl}
+          onSave={(t, values) => onSaveOperation(t, values)}
+          onCancel={() => {
+            try {
+              form.resetFields();
+            } catch {}
+            setHoverType(null);
+            setTagGroups([{ category: [], level1: [], level2: [] }]);
+            setActiveTab('vid');
+          }}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          tagGroups={tagGroups}
+          setTagGroups={setTagGroups}
+          buildAllOptions={buildAllOptions}
+          handleMultiSelectChange={handleMultiSelectChange}
+          removeTagGroup={removeTagGroup}
+          sketchModel={sketchModel}
+          filterRules={filterRules}
+          setFilterRules={setFilterRules}
+        />
       )}
 
       <div className={styles.rightColumn}>
-        <div className={styles.header}>
-          <div className={styles.toolBar}>
-            <div className={styles.toolGroup}>
-              <span className={styles.toolLabel}>{intl.get('search.mode')}</span>
-              <Segmented
-                className={styles['search-header']}
-                options={[
-                  { label: '2D', value: '2D' },
-                  { label: '3D', value: '3D' },
-                ]}
-                onChange={onViewChange}
-                defaultValue={'2D'}
-              />
-            </div>
-            <div className={styles.groupDivider} />
-            <div className={styles.toolGroup}>
-              <span className={styles.toolLabel}>{intl.get('search.overview')}</span>
-              <Tooltip title={intl.get('search.overview')}>
-                <Button
-                  onClick={() => {
-                    onOverview();
-                    message.info(intl.get('search.overview'));
-                  }}
-                >
-                  <Icon type={'icon-Thumbnail-treeView'} />
-                </Button>
-              </Tooltip>
-            </div>
-            <div className={styles.groupDivider} />
-            <div className={styles.toolGroup}>
-              <span className={styles.toolLabel}>{intl.get('search.weight')}</span>
-              <Tooltip title={intl.get('search.weightIn')}>
-                <Button onClick={() => message.info(intl.get('search.weightIn'))}>
-                  <Icon type={'icon-studio-console-zoomin'} />
-                </Button>
-              </Tooltip>
-              <Tooltip title={intl.get('search.weightOut')}>
-                <Button onClick={() => message.info(intl.get('search.weightOut'))}>
-                  <Icon type={'icon-studio-console-zoomout'} />
-                </Button>
-              </Tooltip>
-            </div>
-            <div className={styles.groupDivider} />
-            <div className={styles.toolGroup}>
-              <span className={styles.toolLabel}>{intl.get('search.monitor')}</span>
-              <Tooltip title={intl.get('common.log')}>
-                <Button onClick={() => message.info(intl.get('common.log'))}>
-                  <Icon type={'icon-studio-console-logs'} />
-                </Button>
-              </Tooltip>
-              <Tooltip title={intl.get('common.table')}>
-                <Button onClick={() => message.info(intl.get('common.table'))}>
-                  <Icon type={'icon-studio-console-table'} />
-                </Button>
-              </Tooltip>
-              <Tooltip title={intl.get('common.graph')}>
-                <Button onClick={() => message.info(intl.get('common.graph'))}>
-                  <Icon type={'icon-studio-console-graph'} />
-                </Button>
-              </Tooltip>
-            </div>
-            <div className={styles.groupDivider} />
-            <div className={styles.toolGroup}>
-              <span className={styles.toolLabel}>{intl.get('search.edit')}</span>
-              <Tooltip title={intl.get('search.edit')}>
-                <Button onClick={() => message.info(intl.get('search.edit'))}>
-                  <Icon type={'icon-studio-btn-edit'} />
-                </Button>
-              </Tooltip>
-              <Tooltip title={intl.get('search.save')}>
-                <Button onClick={() => message.success(intl.get('search.save'))}>
-                  <Icon type={'icon-studio-btn-save'} />
-                </Button>
-              </Tooltip>
-              <Tooltip title={intl.get('common.prev')}>
-                <Button onClick={() => message.info(intl.get('common.prev'))}>
-                  <Icon type={'icon-list-up'} />
-                </Button>
-              </Tooltip>
-              <Tooltip title={intl.get('common.continue')}>
-                <Button onClick={() => message.info(intl.get('common.continue'))}>
-                  <Icon type={'icon-list-down'} />
-                </Button>
-              </Tooltip>
-            </div>
-          </div>
-        </div>
+        <SearchToolbar intl={intl} onViewChange={onViewChange} onOverview={onOverview} />
 
         <div className={styles.canvas}>
           <div id="searchSketchContainer" ref={editorRef} />
