@@ -1,4 +1,4 @@
-import { Spin, message, ConfigProvider } from 'antd';
+import { Spin, message, ConfigProvider, App as AntdApp } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import { Suspense, lazy, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -74,12 +74,14 @@ const App = () => {
         },
       }}
     >
-      <Switch>
-        <Suspense fallback={<Spin />}>
-          <Route path="/login" exact={true} component={Login} />
-          <AuthorizedRoute component={MainPage} />
-        </Suspense>
-      </Switch>
+      <AntdApp>
+        <Switch>
+          <Suspense fallback={<Spin />}>
+            <Route path="/login" exact={true} component={Login} />
+            <AuthorizedRoute component={MainPage} />
+          </Suspense>
+        </Switch>
+      </AntdApp>
     </ConfigProvider>
   );
 };

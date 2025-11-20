@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Form, message } from 'antd';
+import { Form, App } from 'antd';
 import { useI18n } from '@vesoft-inc/i18n';
 import { useStore } from '@app/stores';
 import { trackPageView } from '@app/utils/stat';
 import styles from './index.module.less';
 import { ISchemaEnum } from '@app/interfaces/schema';
+import { makeLineSort, NODE_RADIUS, COLOR_LIST, LINE_STYLE, ARROW_STYLE } from '@app/config/sketch';
 import { v4 as uuidv4 } from 'uuid';
 import OperationSidebar from './components/OperationSidebar';
 import HoverPanel from './components/HoverPanel';
 import SearchToolbar from './components/SearchToolbar';
+import GraphCanvas from './components/GraphCanvas';
+import SketchView, { SketchViewHandle } from './components/SketchView';
+import ThreeView, { ThreeViewHandle } from './components/ThreeView';
 
 export type OperationType =
   | 'start'
@@ -26,7 +30,20 @@ const SearchPage: React.FC = () => {
   const { intl } = useI18n();
   const { sketchModel } = useStore();
   const editorRef = useRef<HTMLDivElement>(null);
-  const [_, setViewMode] = useState<'2d' | '3d' | 'overview'>('2d');
+  const threeRef = useRef<HTMLDivElement>(null);
+  const threeInstanceRef = useRef<any>(null);
+  const [menu, setMenu] = useState<{ visible: boolean; x: number; y: number; target?: any }>({
+    visible: false,
+    x: 0,
+    y: 0,
+  });
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [viewMode, setViewMode] = useState<'2d' | '3d' | 'overview'>('2d');
+  const [, setIsOverview] = useState<boolean>(false);
+  const [dataVersion, setDataVersion] = useState<number>(0);
+  const [layout, setLayout] = useState<string>('circle');
+  const sketchViewRef = useRef<SketchViewHandle>(null);
+  const threeViewRef = useRef<ThreeViewHandle>(null);
   const [hoverType, setHoverType] = useState<OperationType | null>(null);
   const [activeTab, setActiveTab] = useState<'vid' | 'tag' | 'subgraph'>('vid');
   const [tagGroups, setTagGroups] = useState<{ category: string[]; level1: string[]; level2: string[] }[]>([
@@ -73,26 +90,34 @@ const SearchPage: React.FC = () => {
     trackPageView('/search');
   }, []);
 
-  const initEditor = useCallback(async () => {
-    if (!editorRef.current) return;
-    await sketchModel.initEditor({ container: editorRef.current as any });
-    const tryRender = () => {
-      const rect = editorRef.current?.getBoundingClientRect();
-      if (rect && rect.width > 0 && rect.height > 0) {
-        loadFakeGraph();
-      } else {
-        setTimeout(tryRender, 50);
-      }
-    };
-    requestAnimationFrame(tryRender);
-  }, [editorRef.current]);
-
   useEffect(() => {
-    initEditor();
     return () => {
       sketchModel.destroy();
+      destroy3D();
     };
   }, []);
+
+  useEffect(() => {
+    if (!menu.visible) return;
+    const onDocClick = (e: MouseEvent) => {
+      const el = menuRef.current;
+      if (!el || !el.contains(e.target as Node)) {
+        setMenu({ visible: false, x: 0, y: 0 });
+      }
+    };
+    const onDocCtx = (e: MouseEvent) => {
+      const el = menuRef.current;
+      if (!el || !el.contains(e.target as Node)) {
+        setMenu({ visible: false, x: 0, y: 0 });
+      }
+    };
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('contextmenu', onDocCtx);
+    return () => {
+      document.removeEventListener('click', onDocClick);
+      document.removeEventListener('contextmenu', onDocCtx);
+    };
+  }, [menu.visible]);
 
   useEffect(() => {
     if (!hoverType) {
@@ -101,7 +126,10 @@ const SearchPage: React.FC = () => {
     }
   }, [hoverType]);
 
-  const loadFakeGraph = useCallback(() => {
+  const { message } = App.useApp();
+  const { modal } = App.useApp();
+
+  const loadFakeGraph = useCallback(async () => {
     const editor = sketchModel.editor;
     if (!editor) return;
     const count = 6;
@@ -113,8 +141,10 @@ const SearchPage: React.FC = () => {
         name: `${intl.get('common.tag')}${i + 1}`,
         x: 120 + (i % 3) * 220,
         y: 120 + Math.floor(i / 3) * 160,
-        width: 50,
-        height: 50,
+        width: NODE_RADIUS * 2,
+        height: NODE_RADIUS * 2,
+        fill: COLOR_LIST[i % COLOR_LIST.length].fill,
+        strokeColor: COLOR_LIST[i % COLOR_LIST.length].strokeColor,
         properties: [],
         invalid: false,
       };
@@ -125,20 +155,70 @@ const SearchPage: React.FC = () => {
       from: nodes[i].uuid,
       to: n.uuid,
       name: `${intl.get('common.edge')}${i + 1}`,
+      style: LINE_STYLE,
+      arrowStyle: ARROW_STYLE,
       properties: [],
       invalid: false,
     }));
-    editor.schema.setInitData({ nodes, lines });
+    makeLineSort(lines as any);
+    await editor.schema.setData({ nodes, lines });
+    await editor.schema.format();
+    editor.graph.line.update();
     editor.controller.autoFit();
+    setDataVersion((v) => v + 1);
   }, [sketchModel.editor]);
 
   const onSaveOperation = useCallback(
-    (_type: OperationType, _values: Record<string, any>) => {
-      // 使用不同操作类型的参数，模拟不同的图渲染效果
-      loadFakeGraph();
+    async (type: OperationType, values: Record<string, any>) => {
+      const editor = sketchModel.editor;
+      if (!editor) return;
+      if (type === 'nodeSearch') {
+        const text: string = values?.vid?.list || '';
+        const vids = text
+          .split(/\r?\n|,|\s+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (vids.length) {
+          const nodes = vids.map((name, i) => {
+            const uuid = uuidv4();
+            return {
+              uuid,
+              type: ISchemaEnum.Tag,
+              name,
+              x: 120 + (i % 6) * 160,
+              y: 120 + Math.floor(i / 6) * 140,
+              width: NODE_RADIUS * 2,
+              height: NODE_RADIUS * 2,
+              fill: COLOR_LIST[i % COLOR_LIST.length].fill,
+              strokeColor: COLOR_LIST[i % COLOR_LIST.length].strokeColor,
+              properties: [],
+              invalid: false,
+            };
+          });
+          const lines = nodes.slice(1).map((n, i) => ({
+            uuid: uuidv4(),
+            type: ISchemaEnum.Edge,
+            from: nodes[i].uuid,
+            to: n.uuid,
+            name: `${intl.get('common.edge')}${i + 1}`,
+            style: LINE_STYLE,
+            arrowStyle: ARROW_STYLE,
+            properties: [],
+            invalid: false,
+          }));
+          makeLineSort(lines as any);
+          await editor.schema.setData({ nodes, lines });
+          await editor.schema.format();
+          editor.graph.line.update();
+          editor.controller.autoFit();
+          setDataVersion((v) => v + 1);
+          message.success(intl.get('common.success'));
+          return;
+        }
+      }
       message.success(intl.get('common.success'));
     },
-    [loadFakeGraph],
+    [viewMode],
   );
 
   const operations = useMemo(
@@ -156,20 +236,55 @@ const SearchPage: React.FC = () => {
     [intl],
   );
 
-  const onViewChange = useCallback((val: string | number) => {
-    const v = (val as string).toLowerCase() as '2d' | '3d';
-    setViewMode(v);
-    if (v === '3d') {
-      message.info('3D View is under preparation');
-    } else {
-      sketchModel.editor?.controller?.autoFit();
+  const destroy3D = useCallback(() => {
+    const inst = threeInstanceRef.current;
+    if (inst && inst._destructor) {
+      inst._destructor();
+      threeInstanceRef.current = null;
     }
   }, []);
 
+  const onViewChange = useCallback(
+    (val: string | number) => {
+      const v = (val as string).toLowerCase() as '2d' | '3d';
+      setViewMode(v);
+      setIsOverview(() => false);
+      if (v === '3d') {
+        destroy3D();
+        sketchViewRef.current?.applyNormal();
+        threeViewRef.current?.applyNormal();
+        message.success(intl.get('search.view3d'));
+      } else {
+        destroy3D();
+        setLayout('circle');
+        sketchViewRef.current?.applyNormal();
+        threeViewRef.current?.applyNormal();
+        sketchModel.editor?.controller?.autoFit();
+        message.success(intl.get('search.view2d'));
+      }
+    },
+    [intl, destroy3D],
+  );
+
   const onOverview = useCallback(() => {
-    setViewMode('overview');
-    sketchModel.editor?.controller?.autoFit();
-  }, []);
+    setIsOverview((prev) => {
+      const next = !prev;
+      if (viewMode === '3d') {
+        if (next) {
+          threeViewRef.current?.applyOverview(layout as any);
+        } else {
+          threeViewRef.current?.applyNormal();
+        }
+      } else {
+        if (next) {
+          sketchViewRef.current?.applyOverview(layout as any);
+        } else {
+          sketchViewRef.current?.applyNormal();
+        }
+      }
+      return next;
+    });
+  }, [viewMode, layout]);
 
   return (
     <div className={styles.searchPage}>
@@ -204,11 +319,79 @@ const SearchPage: React.FC = () => {
       )}
 
       <div className={styles.rightColumn}>
-        <SearchToolbar intl={intl} onViewChange={onViewChange} onOverview={onOverview} />
+        <SearchToolbar
+          intl={intl}
+          viewMode={viewMode}
+          layout={layout}
+          onViewChange={onViewChange}
+          onOverview={onOverview}
+          onLayoutChange={(val) => {
+            setLayout(val);
+            if (viewMode === '3d') {
+              threeViewRef.current?.applyOverview(val);
+            } else {
+              sketchViewRef.current?.applyOverview(val);
+            }
+          }}
+        />
 
-        <div className={styles.canvas}>
-          <div id="searchSketchContainer" ref={editorRef} />
-        </div>
+        <GraphCanvas
+          viewMode={viewMode}
+          editorRef={editorRef}
+          threeRef={threeRef}
+          menu={menu}
+          menuRef={menuRef}
+          onViewDetail={() => {
+            const t = menu.target;
+            const data = t?.data || {};
+            const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
+            modal.info({
+              title: '查看详情',
+              content: (
+                <div>
+                  {t ? (
+                    <>
+                      <div>类型: {t?.type}</div>
+                      <div>名称: {data.name || data.id}</div>
+                    </>
+                  ) : (
+                    <>
+                      <div>节点: {d.nodes.length}</div>
+                      <div>边: {d.lines.length}</div>
+                    </>
+                  )}
+                </div>
+              ),
+            });
+            setMenu({ visible: false, x: 0, y: 0 });
+          }}
+        />
+        <SketchView
+          ref={sketchViewRef}
+          editorRef={editorRef}
+          sketchModel={sketchModel}
+          onEmptyData={loadFakeGraph}
+          onContextMenu={(x, y, target) => setMenu({ visible: true, x, y, target })}
+        />
+        <ThreeView
+          ref={threeViewRef}
+          threeRef={threeRef}
+          sketchModel={sketchModel}
+          viewMode={viewMode}
+          dataVersion={dataVersion}
+          onReady={(inst) => {
+            threeInstanceRef.current = inst;
+          }}
+          onNodeRightClick={(node, ev) => {
+            const rect2 = threeRef.current!.getBoundingClientRect();
+            setMenu({
+              visible: true,
+              x: (ev as any).clientX - rect2.left,
+              y: (ev as any).clientY - rect2.top,
+              target: { type: 'node', data: node },
+            });
+          }}
+        />
       </div>
     </div>
   );

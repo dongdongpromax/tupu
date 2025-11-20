@@ -1,13 +1,17 @@
 import React from 'react';
-import { Button, Segmented, Tooltip, message } from 'antd';
+import { Button, Segmented, Tooltip, App, Select } from 'antd';
 import Icon from '@app/components/Icon';
 import styles from '../index.module.less';
 
 const SearchToolbar: React.FC<{
   intl: any;
+  viewMode: '2d' | '3d' | 'overview';
+  layout: string;
   onViewChange: (val: string | number) => void;
   onOverview: () => void;
-}> = ({ intl, onViewChange, onOverview }) => {
+  onLayoutChange: (val: string) => void;
+}> = ({ intl, viewMode, layout, onViewChange, onOverview, onLayoutChange }) => {
+  const { message } = App.useApp();
   return (
     <div className={styles.header}>
       <div className={styles.toolBar}>
@@ -20,7 +24,29 @@ const SearchToolbar: React.FC<{
               { label: '3D', value: '3D' },
             ]}
             onChange={onViewChange}
-            defaultValue={'2D'}
+            value={viewMode === '3d' ? '3D' : '2D'}
+          />
+        </div>
+        <div className={styles.groupDivider} />
+        <div className={styles.toolGroup}>
+          <span className={styles.toolLabel}>{intl.get('search.layout')}</span>
+          <Select
+            size="small"
+            style={{ width: 140 }}
+            value={layout}
+            onChange={onLayoutChange}
+            options={
+              viewMode === '3d'
+                ? [
+                    { label: '球面', value: 'sphere' },
+                    { label: '3D网格', value: 'grid3d' },
+                  ]
+                : [
+                    { label: '环形', value: 'circle' },
+                    { label: '网格', value: 'grid' },
+                    { label: '层次', value: 'hierarchy' },
+                  ]
+            }
           />
         </div>
         <div className={styles.groupDivider} />
