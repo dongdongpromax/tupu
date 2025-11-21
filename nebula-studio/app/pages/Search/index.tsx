@@ -347,6 +347,8 @@ const SearchPage: React.FC = () => {
             const t = menu.target;
             const data = t?.data || {};
             const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
+            const displayName =
+              (data?.properties && (data as any).properties?.label) || (data as any).label || (data as any).name || (data as any).id;
             modal.info({
               title: '查看详情',
               content: (
@@ -354,7 +356,7 @@ const SearchPage: React.FC = () => {
                   {t ? (
                     <>
                       <div>类型: {t?.type}</div>
-                      <div>名称: {data.name || data.id}</div>
+                      <div>名称: {displayName}</div>
                     </>
                   ) : (
                     <>
