@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import styles from '../index.module.less';
 
 type MenuState = { visible: boolean; x: number; y: number; target?: any };
@@ -7,6 +7,7 @@ interface Props {
   viewMode: '2d' | '3d' | 'overview';
   editorRef: React.RefObject<HTMLDivElement>;
   threeRef: React.RefObject<HTMLDivElement>;
+  overlayRef: React.RefObject<HTMLDivElement>;
   menu: MenuState;
   menuRef: React.RefObject<HTMLDivElement>;
   onViewDetail: () => void;
@@ -15,24 +16,13 @@ interface Props {
   onDownloadImage: () => void;
 }
 
-const GraphCanvas: React.FC<Props> = ({ viewMode, editorRef, threeRef, menu, menuRef, onViewDetail, onShowOnlySelected, onHideSelected, onDownloadImage }) => {
+const GraphCanvas: React.FC<Props> = ({ viewMode, editorRef, overlayRef, threeRef, menu, menuRef, onViewDetail, onShowOnlySelected, onHideSelected, onDownloadImage }) => {
   const canvasRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = canvasRef.current;
-    if (!el) return;
-    const applySize = () => {
-      const rect = el.getBoundingClientRect();
-      const top = rect.top;
-      const h = Math.max(window.innerHeight - top - 12, 360);
-      el.style.height = `${h}px`;
-    };
-    applySize();
-    window.addEventListener('resize', applySize);
-    return () => window.removeEventListener('resize', applySize);
-  }, []);
   return (
     <div ref={canvasRef} className={styles.canvas}>
-      <div className={styles.sketchContainer} ref={editorRef} style={{ display: viewMode === '3d' ? 'none' : 'block' }} />
+      <div className={styles.sketchContainer} ref={editorRef} style={{ display: viewMode === '3d' ? 'none' : 'block' }}>
+        <div className={styles.gvOverlay} ref={overlayRef} />
+      </div>
       <div className={styles.threeContainer} ref={threeRef} style={{ display: viewMode === '3d' ? 'block' : 'none' }} />
       {menu.visible && (
         <div

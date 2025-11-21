@@ -100,7 +100,7 @@
 }
 
 .canvas {
-  flex: 1;
+  height: calc(100vh - 60px);
   position: relative;
   border: 1px solid #e7e9ee;
   border-radius: 8px;
@@ -118,6 +118,17 @@
   left: 0;
   width: 100%;
   height: 100%;
+}
+.gvOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  pointer-events: auto;
 }
 .sketchContainer :global(a[href*="graphvis.cn"]) {
   display: none !important;

@@ -459,6 +459,7 @@ export default {
     otherActions: '其他相关操作',
     save: '保存',
     mode: '视图模式',
+    layout: '布局',
     weight: '出入读权重',
     monitor: '信息监测',
     edit: '编辑',

@@ -1,6 +1,5 @@
 import React, { useEffect, useImperativeHandle, forwardRef, useCallback, useRef } from 'react';
-import { NODE_RADIUS } from '@app/config/sketch';
-import { makeLineSort } from '@app/config/sketch';
+
 import GraphVis from '../plugins/graphvis/graphvis.esm.min.js';
 import { getDefaultConfig } from '../plugins/graphvis/defaultConfig';
 import { v4 as uuidv4 } from 'uuid';
@@ -15,6 +14,7 @@ export interface SketchViewHandle {
 
 interface Props {
   editorRef: React.RefObject<HTMLDivElement>;
+  overlayRef: React.RefObject<HTMLDivElement>;
   sketchModel: any;
   onEmptyData: () => void;
   onContextMenu: (x: number, y: number, target?: any) => void;
@@ -22,9 +22,12 @@ interface Props {
 }
 
 const SketchView = forwardRef<SketchViewHandle, Props>(
-  ({ editorRef, sketchModel, onEmptyData, onContextMenu, dataVersion }, ref) => {
+  ({ editorRef, overlayRef, sketchModel, onEmptyData, onContextMenu, dataVersion }, ref) => {
     const gvRef = useRef<any>(null);
     const gvContainerRef = useRef<HTMLDivElement | null>(null);
+    const overlayResizeObsRef = useRef<any>(null);
+    const lastSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+    const reinitTimerRef = useRef<any>(null);
 
     const applyOverview = useCallback(
       (type?: string) => {
@@ -242,16 +245,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                   type: 'Tag',
                   properties: { label: `层级${i + 1}` },
                 }));
-                const links = ids
-                  .slice(1)
-                  .map((id, i) => ({
-                    id: uuidv4(),
-                    label: '下一层',
-                    type: 'Edge',
-                    properties: {},
-                    source: ids[i],
-                    target: id,
-                  }));
+                const links = ids.slice(1).map((id, i) => ({
+                  id: uuidv4(),
+                  label: '下一层',
+                  type: 'Edge',
+                  properties: {},
+                  source: ids[i],
+                  target: id,
+                }));
                 return { nodes, links };
               }
               if (k === 'pack') {
@@ -443,56 +444,6 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           gv.zoomFit?.();
           return;
         }
-        const editor = sketchModel.editor;
-        if (!editor || !editorRef.current) return;
-        const data = editor.schema.getData();
-        const rect = editorRef.current.getBoundingClientRect();
-        let nodes: any[] = [];
-        const list = data.nodes || [];
-        if ((type || 'circle') === 'grid') {
-          const n = list.length || 1;
-          const cols = Math.ceil(Math.sqrt(n));
-          const rows = Math.ceil(n / cols);
-          const cw = rect.width / cols;
-          const ch = rect.height / rows;
-          nodes = list.map((n: any, i: number) => {
-            const col = i % cols;
-            const row = Math.floor(i / cols);
-            const x = col * cw + cw / 2 - (n.width || NODE_RADIUS * 2) / 2;
-            const y = row * ch + ch / 2 - (n.height || NODE_RADIUS * 2) / 2;
-            return { ...n, x, y };
-          });
-        } else if (type === 'hierarchy') {
-          const n = list.length || 1;
-          const levels = Math.min(4, Math.ceil(Math.sqrt(n)));
-          const per = Math.ceil(n / levels);
-          const spacingY = Math.max(120, rect.height / (levels + 1));
-          const spacingX = Math.max(120, rect.width / (per + 1));
-          nodes = list.map((n: any, i: number) => {
-            const level = Math.floor(i / per);
-            const idx = i % per;
-            const x = spacingX * (idx + 1) - (n.width || NODE_RADIUS * 2) / 2;
-            const y = spacingY * (level + 1) - (n.height || NODE_RADIUS * 2) / 2;
-            return { ...n, x, y };
-          });
-        } else {
-          const cx = rect.width / 2;
-          const cy = rect.height / 2;
-          const radius = Math.max(80, Math.min(cx, cy) - 40);
-          nodes = list.map((n: any, i: number, arr: any[]) => {
-            const angle = (2 * Math.PI * i) / Math.max(arr.length, 1);
-            return {
-              ...n,
-              x: cx + radius * Math.cos(angle) - (n.width || NODE_RADIUS * 2) / 2,
-              y: cy + radius * Math.sin(angle) - (n.height || NODE_RADIUS * 2) / 2,
-            };
-          });
-        }
-        const lines = data.lines || [];
-        makeLineSort(lines as any);
-        editor.schema.setData({ nodes, lines });
-        editor.graph.line.update();
-        editor.controller.autoFit();
       },
       [sketchModel.editor, editorRef.current],
     );
@@ -576,6 +527,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         gv.clearAll();
         gv.addGraph({ nodes: nodesG, links: linksG });
         gv.moveCenter?.();
+        gv.zoomFit?.();
       },
       [sketchModel.editor],
     );
@@ -666,15 +618,90 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
     useEffect(() => {
       let canceled = false;
       let brandObs: any = null;
+      const initGraphVis = async (overlay: HTMLDivElement) => {
+        gvContainerRef.current = overlay;
+        try {
+          const gv = new (GraphVis as any)({
+            container: overlay,
+            licenseKey: 'licensekey',
+            config: getDefaultConfig(),
+          });
+          gv.setDragHideLine(false);
+          gv.setSmoothWheelMode(true);
+          gv.setShowDetailScale(0.03);
+          gv.openDragNodeRelateMove(true);
+          gv.setBackGroundColor('#fff');
+          gvRef.current = gv;
+          const removeBrand = () => {
+            Array.from(overlay.querySelectorAll('a[href*="graphvis.cn"]')).forEach((n) => n.remove());
+            Array.from(overlay.querySelectorAll('*')).forEach((n: any) => {
+              const t = (n.innerText || '').toLowerCase();
+              if (t.includes('graphvis.cn')) n.remove();
+            });
+          };
+          removeBrand();
+          brandObs = new MutationObserver(() => removeBrand());
+          brandObs.observe(overlay, { childList: true, subtree: true });
+          const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
+          const nodes = (d.nodes || []).map((n: any) => ({
+            id: n.uuid,
+            label: n.name,
+            name: n.name,
+            type: 'Tag',
+            properties: { label: n.name },
+          }));
+          const links = (d.lines || []).map((l: any) => ({
+            id: l.uuid,
+            label: l.name,
+            type: 'Edge',
+            properties: {},
+            source: l.from,
+            target: l.to,
+          }));
+          gv.addGraph({ nodes, links });
+          gv.registEventListener('node', 'mouseOver', (_event: MouseEvent, node: any) => {
+            node.showSelected = true;
+            node.headTipText = node.properties?.label || node.label || node.name || node.id;
+          });
+          gv.registEventListener('node', 'mouseOut', (_event: MouseEvent, node: any) => {
+            node.showSelected = false;
+            node.headTipText = null;
+          });
+          gv.registEventListener('node', 'click', (_event: MouseEvent, node: any) => {
+            node.showSelected = !node.showSelected;
+          });
+          gv.registEventListener('link', 'mouseOver', (_ev: MouseEvent, link: any) => {
+            if (link?.source) link.source.showSelected = true;
+            if (link?.target) link.target.showSelected = true;
+          });
+          gv.registEventListener('link', 'mouseOut', (_ev: MouseEvent, link: any) => {
+            if (link?.source) link.source.showSelected = false;
+            if (link?.target) link.target.showSelected = false;
+          });
+          gv.registRightMenu?.('node', {
+            show: (evt: MouseEvent, _client: any, node: any) => {
+              const rect = (gvContainerRef.current || overlay).getBoundingClientRect();
+              const x = (evt as any).clientX - rect.left;
+              const y = (evt as any).clientY - rect.top;
+              onContextMenu(x, y, { type: 'node', data: node });
+            },
+            hide: () => {},
+          });
+          gv.registRightMenu?.('link', {
+            show: (evt: MouseEvent, _client: any, link: any) => {
+              const rect = (gvContainerRef.current || overlay).getBoundingClientRect();
+              const x = (evt as any).clientX - rect.left;
+              const y = (evt as any).clientY - rect.top;
+              onContextMenu(x, y, { type: 'link', data: link });
+            },
+            hide: () => {},
+          });
+        } catch {}
+      };
       const waitAndInit = () => {
         if (canceled) return;
         const el = editorRef.current;
         if (!el) {
-          setTimeout(waitAndInit, 50);
-          return;
-        }
-        const rect = el.getBoundingClientRect();
-        if (!rect || rect.width <= 0 || rect.height <= 0) {
           setTimeout(waitAndInit, 50);
           return;
         }
@@ -683,122 +710,47 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           hidden.style.display = 'none';
           document.body.appendChild(hidden);
           await sketchModel.initEditor({ container: hidden as any, options: { mode: 'view' } as any });
-          // create GraphVis container overlay to capture events above VEditor
-          const overlay = document.createElement('div');
-          overlay.style.position = 'absolute';
-          overlay.style.top = '0';
-          overlay.style.left = '0';
-          overlay.style.right = '0';
-          overlay.style.bottom = '0';
-          overlay.style.width = '100%';
-          overlay.style.height = '100%';
-          overlay.style.zIndex = '10';
-          overlay.style.pointerEvents = 'auto';
-          el.appendChild(overlay);
-          gvContainerRef.current = overlay;
-          try {
-            const gv = new (GraphVis as any)({
-              container: overlay,
-              licenseKey: 'licensekey',
-              config: getDefaultConfig(),
+          const overlay = overlayRef.current || null;
+          if (!overlay) return;
+          const rect = overlay.getBoundingClientRect();
+          lastSizeRef.current = { w: Math.round(rect.width), h: Math.round(rect.height) };
+          if (!lastSizeRef.current.w || !lastSizeRef.current.h) {
+            setTimeout(waitAndInit, 50);
+            return;
+          }
+          await initGraphVis(overlay);
+          if (!overlayResizeObsRef.current) {
+            overlayResizeObsRef.current = new (window as any).ResizeObserver((entries: any[]) => {
+              const r = entries?.[0]?.contentRect || {};
+              const w = Math.round(r.width || 0);
+              const h = Math.round(r.height || 0);
+              if (!w || !h) return;
+              const prev = lastSizeRef.current;
+              if (Math.abs(w - prev.w) > 4 || Math.abs(h - prev.h) > 4) {
+                lastSizeRef.current = { w, h };
+                clearTimeout(reinitTimerRef.current);
+                reinitTimerRef.current = setTimeout(async () => {
+                  try {
+                    gvRef.current?.destroy?.();
+                  } catch {}
+                  try {
+                    brandObs?.disconnect?.();
+                  } catch {}
+                  const ov = overlayRef.current || overlay;
+                  if (ov) await initGraphVis(ov);
+                }, 100);
+              }
             });
-            gv.setDragHideLine(false);
-            gv.setSmoothWheelMode(true);
-            gv.setShowDetailScale(0.03);
-            gv.openDragNodeRelateMove(true);
-            gv.setBackGroundColor('#fff');
-            gvRef.current = gv;
-            const removeBrand = () => {
-              Array.from(overlay.querySelectorAll('a[href*="graphvis.cn"]')).forEach((n) => n.remove());
-              Array.from(overlay.querySelectorAll('*')).forEach((n: any) => {
-                const t = (n.innerText || '').toLowerCase();
-                if (t.includes('graphvis.cn')) n.remove();
-              });
-            };
-            removeBrand();
-            brandObs = new MutationObserver(() => removeBrand());
-            brandObs.observe(overlay, { childList: true, subtree: true });
-            const mask = document.createElement('div');
-            mask.style.position = 'absolute';
-            mask.style.right = '0';
-            mask.style.bottom = '0';
-            mask.style.width = '320px';
-            mask.style.height = '60px';
-            mask.style.background = '#fff';
-            mask.style.zIndex = '2147483647';
-            mask.style.pointerEvents = 'none';
-            overlay.appendChild(mask);
-            const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
-            const nodes = (d.nodes || []).map((n: any) => ({
-              id: n.uuid,
-              label: n.name,
-              name: n.name,
-              type: 'Tag',
-              properties: { label: n.name },
-            }));
-            const links = (d.lines || []).map((l: any) => ({
-              id: l.uuid,
-              label: l.name,
-              type: 'Edge',
-              properties: {},
-              source: l.from,
-              target: l.to,
-            }));
-            gv.addGraph({ nodes, links });
-            // register GraphVis events
-            gv.registEventListener('node', 'mouseOver', (_event: MouseEvent, node: any) => {
-              node.showSelected = true;
-              node.headTipText = node.properties?.label || node.label || node.name || node.id;
-            });
-            gv.registEventListener('node', 'mouseOut', (_event: MouseEvent, node: any) => {
-              node.showSelected = false;
-              node.headTipText = null;
-            });
-            gv.registEventListener('node', 'click', (_event: MouseEvent, node: any) => {
-              node.showSelected = !node.showSelected;
-            });
-            gv.registEventListener('link', 'mouseOver', (_ev: MouseEvent, link: any) => {
-              if (link?.source) link.source.showSelected = true;
-              if (link?.target) link.target.showSelected = true;
-            });
-            gv.registEventListener('link', 'mouseOut', (_ev: MouseEvent, link: any) => {
-              if (link?.source) link.source.showSelected = false;
-              if (link?.target) link.target.showSelected = false;
-            });
-            // right menus
-            gv.registRightMenu?.('node', {
-              show: (evt: MouseEvent, _client: any, node: any) => {
-                const rect = (gvContainerRef.current || el).getBoundingClientRect();
-                const x = (evt as any).clientX - rect.left;
-                const y = (evt as any).clientY - rect.top;
-                onContextMenu(x, y, { type: 'node', data: node });
-              },
-              hide: () => {},
-            });
-            gv.registRightMenu?.('link', {
-              show: (evt: MouseEvent, _client: any, link: any) => {
-                const rect = (gvContainerRef.current || el).getBoundingClientRect();
-                const x = (evt as any).clientX - rect.left;
-                const y = (evt as any).clientY - rect.top;
-                onContextMenu(x, y, { type: 'link', data: link });
-              },
-              hide: () => {},
-            });
-          } catch {}
+            try {
+              overlayResizeObsRef.current.observe(overlay);
+            } catch {}
+          }
           if (canceled) return;
 
-          const tryRender = () => {
-            const rect = el.getBoundingClientRect();
-            if (rect && rect.width > 0 && rect.height > 0) {
-              const data = sketchModel.editor?.schema?.getData?.();
-              if (!data?.nodes?.length && !data?.lines?.length) {
-                onEmptyData();
-              }
-            } else {
-              setTimeout(tryRender, 50);
-            }
-          };
-          requestAnimationFrame(tryRender);
+          const data = sketchModel.editor?.schema?.getData?.();
+          if (!data?.nodes?.length && !data?.lines?.length) {
+            onEmptyData();
+          }
         };
         doInit();
       };
@@ -812,18 +764,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         try {
           brandObs?.disconnect?.();
         } catch {}
+        try {
+          overlayResizeObsRef.current?.disconnect?.();
+          overlayResizeObsRef.current = null;
+        } catch {}
+        try {
+          if (reinitTimerRef.current) clearTimeout(reinitTimerRef.current);
+        } catch {}
       };
-    }, []);
-
-    useEffect(() => {
-      const onResize = () => {
-        const gv = gvRef.current;
-        if (!gv) return;
-        gv.refreshView?.();
-        gv.zoomFit?.();
-      };
-      window.addEventListener('resize', onResize);
-      return () => window.removeEventListener('resize', onResize);
     }, []);
 
     useEffect(() => {

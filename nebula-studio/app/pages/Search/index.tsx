@@ -31,6 +31,7 @@ const SearchPage: React.FC = () => {
   const { sketchModel } = useStore();
   const editorRef = useRef<HTMLDivElement>(null);
   const threeRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const threeInstanceRef = useRef<any>(null);
   const [menu, setMenu] = useState<{ visible: boolean; x: number; y: number; target?: any }>({
     visible: false,
@@ -338,6 +339,7 @@ const SearchPage: React.FC = () => {
         <GraphCanvas
           viewMode={viewMode}
           editorRef={editorRef}
+          overlayRef={overlayRef}
           threeRef={threeRef}
           menu={menu}
           menuRef={menuRef}
@@ -381,6 +383,7 @@ const SearchPage: React.FC = () => {
         <SketchView
           ref={sketchViewRef}
           editorRef={editorRef}
+          overlayRef={overlayRef}
           sketchModel={sketchModel}
           onEmptyData={loadFakeGraph}
           onContextMenu={(x, y, target) => setMenu({ visible: true, x, y, target })}
