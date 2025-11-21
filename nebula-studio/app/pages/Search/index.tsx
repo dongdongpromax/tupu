@@ -365,6 +365,18 @@ const SearchPage: React.FC = () => {
             });
             setMenu({ visible: false, x: 0, y: 0 });
           }}
+          onShowOnlySelected={() => {
+            sketchViewRef.current?.showOnlySelected?.(menu.target);
+            setMenu({ visible: false, x: 0, y: 0 });
+          }}
+          onHideSelected={() => {
+            sketchViewRef.current?.hideSelected?.(menu.target);
+            setMenu({ visible: false, x: 0, y: 0 });
+          }}
+          onDownloadImage={() => {
+            sketchViewRef.current?.downloadImage?.();
+            setMenu({ visible: false, x: 0, y: 0 });
+          }}
         />
         <SketchView
           ref={sketchViewRef}
@@ -372,6 +384,7 @@ const SearchPage: React.FC = () => {
           sketchModel={sketchModel}
           onEmptyData={loadFakeGraph}
           onContextMenu={(x, y, target) => setMenu({ visible: true, x, y, target })}
+          dataVersion={dataVersion}
         />
         <ThreeView
           ref={threeViewRef}

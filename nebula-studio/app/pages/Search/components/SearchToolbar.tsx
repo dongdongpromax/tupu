@@ -42,6 +42,16 @@ const SearchToolbar: React.FC<{
                     { label: '3D网格', value: 'grid3d' },
                   ]
                 : [
+                    { label: '层级关系图', value: 'hierarchy' },
+                    { label: '流程图', value: 'flow' },
+                    { label: '弧线关系图', value: 'arc' },
+                    { label: 'sankey 桑基图', value: 'sankey' },
+                    { label: '径向辐射树图', value: 'radial' },
+                    { label: '紧凑树图', value: 'compactTree' },
+                    { label: '缩进树图', value: 'indentTree' },
+                    { label: '打包树图', value: 'pack' },
+                    { label: '组织结构图', value: 'org' },
+                    { label: '类思维脑图', value: 'mindMap' },
                     { label: '环形', value: 'circle' },
                     { label: '网格', value: 'grid' },
                     { label: '层次', value: 'hierarchy' },
