@@ -1,3 +1,5 @@
+// NeighborNetworkPanel：邻居网络查询面板
+// 职责：配置并执行邻居网络分析，展示结果到画布
 import React from 'react';
 import { Form, Select, Radio } from 'antd';
 import styles from '../index.module.less';

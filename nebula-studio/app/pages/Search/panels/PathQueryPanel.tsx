@@ -1,3 +1,5 @@
+// PathQueryPanel：路径查询面板
+// 职责：配置起终点与路径规则，执行路径分析
 import React from 'react';
 import { Form, Input, Radio, Checkbox, InputNumber, Switch } from 'antd';
 import styles from '../index.module.less';

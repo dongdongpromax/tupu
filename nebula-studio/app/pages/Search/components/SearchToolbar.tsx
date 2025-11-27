@@ -1,3 +1,8 @@
+// SearchToolbar：页面顶部工具栏
+// 职责：
+// - 控制 2D/3D 模式切换
+// - 控制布局选择（依据当前视图模式提供不同的布局项）
+// - 触发概览、权重模拟（预留）、监控（预留）、编辑/保存（预留）等操作
 import React from 'react';
 import { Button, Segmented, Tooltip, App, Select } from 'antd';
 import Icon from '@app/components/Icon';

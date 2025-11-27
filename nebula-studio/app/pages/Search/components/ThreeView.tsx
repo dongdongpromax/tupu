@@ -1,3 +1,8 @@
+// ThreeView：3D 图谱视图（ForceGraph3D）封装
+// 职责：
+// - 初始化 3D 画布并注入数据（节点/连线）
+// - 提供概览布局应用与恢复普通布局
+// - 提供节点右键菜单触发（位置换算在外层完成）
 import React, { useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
 import ForceGraph3D from '3d-force-graph';
 import * as THREE from 'three';
@@ -18,6 +23,7 @@ interface Props {
 }
 
 const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, viewMode, dataVersion, onReady, onNodeRightClick }, ref) => {
+  // ForceGraph3D 实例引用
   const instRef = useRef<any>(null);
   useEffect(() => {
     if (viewMode !== '3d') return;
@@ -38,6 +44,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
     Graph3D.backgroundColor('#ffffff');
     Graph3D.enableNodeDrag(true);
     Graph3D.nodeRelSize(12);
+    // 节点右键：透传给上层用于统一显示菜单
     Graph3D.onNodeRightClick((node: any, ev: MouseEvent) => {
       ev.preventDefault();
       ev.stopPropagation();

@@ -1,3 +1,8 @@
+// Search 页面：承载搜索与分析视图的主入口，负责：
+// - 左侧操作栏（OperationSidebar）
+// - 顶部工具栏（SearchToolbar）
+// - 画布容器（GraphCanvas），以及 2D/3D 视图（SketchView/ThreeView）的初始化与切换
+// - 右键菜单与详情展示、仅显示/隐藏选中、下载图片等通用操作
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { Form, App } from 'antd';
@@ -11,9 +16,10 @@ import { v4 as uuidv4 } from 'uuid';
 import OperationSidebar from './components/OperationSidebar';
 import HoverPanel from './components/HoverPanel';
 import SearchToolbar from './components/SearchToolbar';
-import GraphCanvas from './components/GraphCanvas';
+import GraphCanvas, { MenuState } from './components/GraphCanvas';
 import SketchView, { SketchViewHandle } from './components/SketchView';
 import ThreeView, { ThreeViewHandle } from './components/ThreeView';
+import { getDisplayName } from './utils/display';
 
 export type OperationType =
   | 'start'
@@ -33,7 +39,8 @@ const SearchPage: React.FC = () => {
   const threeRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const threeInstanceRef = useRef<any>(null);
-  const [menu, setMenu] = useState<{ visible: boolean; x: number; y: number; target?: any }>({
+  // 右键菜单状态管理：控制菜单显隐、位置与目标对象（节点/边）
+  const [menu, setMenu] = useState<MenuState>({
     visible: false,
     x: 0,
     y: 0,
@@ -53,7 +60,9 @@ const SearchPage: React.FC = () => {
   const [filterRules, setFilterRules] = useState<{ enabled: boolean }[]>([{ enabled: true }]);
   const [form] = Form.useForm();
 
+  // 下拉多选的“全选”选项生成器
   const buildAllOptions = (opts: { value: string; label: string }[]) => [{ value: '__ALL__', label: '全选' }, ...opts];
+  // 处理多选选择结果，支持“全选”语义，并兼容 antd v5 与旧版 API
   const handleMultiSelectChange = (
     path: (string | number)[],
     allOpts: { value: string; label: string }[],
@@ -87,10 +96,12 @@ const SearchPage: React.FC = () => {
     form.setFieldsValue({ tag: { groups: nextGroups } });
   };
 
+  // 页面埋点：记录进入搜索页
   useEffect(() => {
     trackPageView('/search');
   }, []);
 
+  // 页面卸载：清理编辑器与 3D 资源
   useEffect(() => {
     return () => {
       sketchModel.destroy();
@@ -98,6 +109,7 @@ const SearchPage: React.FC = () => {
     };
   }, []);
 
+  // 文档级点击与右键事件：用于点击空白区域关闭菜单
   useEffect(() => {
     if (!menu.visible) return;
     const onDocClick = (e: MouseEvent) => {
@@ -120,6 +132,7 @@ const SearchPage: React.FC = () => {
     };
   }, [menu.visible]);
 
+  // 悬浮面板状态：关闭时重置表单与标签选择状态
   useEffect(() => {
     if (!hoverType) {
       setTagGroups([{ category: [], level1: [], level2: [] }]);
@@ -130,6 +143,7 @@ const SearchPage: React.FC = () => {
   const { message } = App.useApp();
   const { modal } = App.useApp();
 
+  // 空数据占位：无数据时注入一个小型示例图并自适应
   const loadFakeGraph = useCallback(async () => {
     const editor = sketchModel.editor;
     if (!editor) return;
@@ -169,6 +183,7 @@ const SearchPage: React.FC = () => {
     setDataVersion((v) => v + 1);
   }, [sketchModel.editor]);
 
+  // 操作保存：以 nodeSearch 为例，将 VID 文本转换为节点并生成简单连线
   const onSaveOperation = useCallback(
     async (type: OperationType, values: Record<string, any>) => {
       const editor = sketchModel.editor;
@@ -237,6 +252,7 @@ const SearchPage: React.FC = () => {
     [intl],
   );
 
+  // 析构 3D 实例，避免资源泄露
   const destroy3D = useCallback(() => {
     const inst = threeInstanceRef.current;
     if (inst && inst._destructor) {
@@ -245,6 +261,7 @@ const SearchPage: React.FC = () => {
     }
   }, []);
 
+  // 视图切换：2D/3D 模式切换并做必要的初始化与自适应
   const onViewChange = useCallback(
     (val: string | number) => {
       const v = (val as string).toLowerCase() as '2d' | '3d';
@@ -267,6 +284,7 @@ const SearchPage: React.FC = () => {
     [intl, destroy3D],
   );
 
+  // 概览切换：按当前模式应用对应概览布局或恢复普通布局
   const onOverview = useCallback(() => {
     setIsOverview((prev) => {
       const next = !prev;
@@ -347,8 +365,7 @@ const SearchPage: React.FC = () => {
             const t = menu.target;
             const data = t?.data || {};
             const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
-            const displayName =
-              (data?.properties && (data as any).properties?.label) || (data as any).label || (data as any).name || (data as any).id;
+            const displayName = getDisplayName(data);
             modal.info({
               title: '查看详情',
               content: (

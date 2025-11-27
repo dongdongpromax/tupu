@@ -1,7 +1,14 @@
+// GraphCanvas 组件：负责承载 2D（GraphVis）与 3D（ForceGraph3D）画布容器，以及通用右键菜单渲染。
+// - 通过 props 的 viewMode 控制显示 2D 或 3D 容器
+// - 通过 overlayRef 提供 GraphVis 的挂载点（gvOverlay）
+// - 通过 threeRef 提供 3D 画布的挂载点
+// - 右键菜单由 ContextMenu 组件承载，复用性更强
 import React, { useRef } from 'react';
 import styles from '../index.module.less';
+import ContextMenu from './ContextMenu';
 
-type MenuState = { visible: boolean; x: number; y: number; target?: any };
+// 通用右键菜单状态类型，供外部（index.tsx）复用
+export type MenuState = { visible: boolean; x: number; y: number; target?: any };
 
 interface Props {
   viewMode: '2d' | '3d' | 'overview';
@@ -17,24 +24,27 @@ interface Props {
 }
 
 const GraphCanvas: React.FC<Props> = ({ viewMode, editorRef, overlayRef, threeRef, menu, menuRef, onViewDetail, onShowOnlySelected, onHideSelected, onDownloadImage }) => {
+  // 整体画布包裹容器，用于定位右键菜单的绝对位置参考
   const canvasRef = useRef<HTMLDivElement>(null);
   return (
     <div ref={canvasRef} className={styles.canvas}>
+      {/* 2D 画布容器：GraphVis 挂载入口，非 3D 模式下展示 */}
       <div className={styles.sketchContainer} ref={editorRef} style={{ display: viewMode === '3d' ? 'none' : 'block' }}>
         <div className={styles.gvOverlay} ref={overlayRef} />
       </div>
+      {/* 3D 画布容器：ForceGraph3D 挂载入口，仅 3D 模式下展示 */}
       <div className={styles.threeContainer} ref={threeRef} style={{ display: viewMode === '3d' ? 'block' : 'none' }} />
-      {menu.visible && (
-        <div
-          ref={menuRef}
-          style={{ position: 'absolute', left: menu.x, top: menu.y, background: '#fff', border: '1px solid #e7e9ee', borderRadius: 6, boxShadow: '0 2px 8px rgba(0,0,0,0.15)', zIndex: 20 }}
-        >
-          <div style={{ padding: '8px 12px', cursor: 'pointer' }} onClick={onViewDetail}>查看详情</div>
-          {menu.target && <div style={{ padding: '8px 12px', cursor: 'pointer' }} onClick={onShowOnlySelected}>仅显示选中</div>}
-          {menu.target && <div style={{ padding: '8px 12px', cursor: 'pointer' }} onClick={onHideSelected}>隐藏选中</div>}
-          <div style={{ padding: '8px 12px', cursor: 'pointer' }} onClick={onDownloadImage}>下载图谱图片</div>
-        </div>
-      )}
+      <ContextMenu
+        visible={menu.visible}
+        x={menu.x}
+        y={menu.y}
+        target={menu.target}
+        menuRef={menuRef}
+        onViewDetail={onViewDetail}
+        onShowOnlySelected={onShowOnlySelected}
+        onHideSelected={onHideSelected}
+        onDownloadImage={onDownloadImage}
+      />
     </div>
   );
 };

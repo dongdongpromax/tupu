@@ -1,3 +1,7 @@
+// HoverPanel：悬浮操作面板容器
+// 职责：
+// - 承载各类操作的表单与选项（节点搜索、过滤、扩展、邻居网络、路径查询等）
+// - 提供保存/取消操作入口，并与外层状态联动
 import React from 'react';
 import { Button, Form, Input, InputNumber } from 'antd';
 import styles from '../index.module.less';

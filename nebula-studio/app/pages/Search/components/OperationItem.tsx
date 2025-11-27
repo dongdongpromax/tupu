@@ -1,3 +1,6 @@
+// OperationItem：左侧操作项组件
+// 职责：
+// - 渲染单个操作入口（图标与文字），并在悬浮时触发提示与外层回调
 import React from 'react';
 import { Tooltip } from 'antd';
 import Icon from '@app/components/Icon';

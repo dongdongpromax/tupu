@@ -1,8 +1,14 @@
+// SketchView：2D 图谱视图（GraphVis）封装
+// 职责：
+// - 初始化 GraphVis 实例并注入数据
+// - 提供概览/普通模式切换、仅显示/隐藏选中、下载图片等能力
+// - 监听容器尺寸变化并在必要时重建实例，确保画布尺寸与渲染一致
 import React, { useEffect, useImperativeHandle, forwardRef, useCallback, useRef } from 'react';
 
 import GraphVis from '../plugins/graphvis/graphvis.esm.min.js';
 import { getDefaultConfig } from '../plugins/graphvis/defaultConfig';
 import { v4 as uuidv4 } from 'uuid';
+import { getDisplayName } from '../utils/display';
 
 export interface SketchViewHandle {
   applyOverview: (type?: string) => void;
@@ -25,9 +31,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
   ({ editorRef, overlayRef, sketchModel, onEmptyData, onContextMenu, dataVersion }, ref) => {
     const gvRef = useRef<any>(null);
     const gvContainerRef = useRef<HTMLDivElement | null>(null);
-    const overlayResizeObsRef = useRef<any>(null);
+    const overlayResizeObsRef = useRef<ResizeObserver | null>(null);
     const lastSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
-    const reinitTimerRef = useRef<any>(null);
+    const reinitTimerRef = useRef<number | null>(null);
 
     const applyOverview = useCallback(
       (type?: string) => {
@@ -617,7 +623,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
     ]);
     useEffect(() => {
       let canceled = false;
-      let brandObs: any = null;
+      let brandObs: MutationObserver | null = null;
       const initGraphVis = async (overlay: HTMLDivElement) => {
         gvContainerRef.current = overlay;
         try {
@@ -659,10 +665,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             target: l.to,
           }));
           gv.addGraph({ nodes, links });
-          gv.registEventListener('node', 'mouseOver', (_event: MouseEvent, node: any) => {
-            node.showSelected = true;
-            node.headTipText = node.properties?.label || node.label || node.name || node.id;
-          });
+            gv.registEventListener('node', 'mouseOver', (_event: MouseEvent, node: any) => {
+              node.showSelected = true;
+              node.headTipText = getDisplayName(node);
+            });
           gv.registEventListener('node', 'mouseOut', (_event: MouseEvent, node: any) => {
             node.showSelected = false;
             node.headTipText = null;
@@ -720,7 +726,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           }
           await initGraphVis(overlay);
           if (!overlayResizeObsRef.current) {
-            overlayResizeObsRef.current = new (window as any).ResizeObserver((entries: any[]) => {
+            overlayResizeObsRef.current = new ResizeObserver((entries: any[]) => {
               const r = entries?.[0]?.contentRect || {};
               const w = Math.round(r.width || 0);
               const h = Math.round(r.height || 0);
@@ -728,8 +734,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               const prev = lastSizeRef.current;
               if (Math.abs(w - prev.w) > 4 || Math.abs(h - prev.h) > 4) {
                 lastSizeRef.current = { w, h };
-                clearTimeout(reinitTimerRef.current);
-                reinitTimerRef.current = setTimeout(async () => {
+                if (reinitTimerRef.current) clearTimeout(reinitTimerRef.current);
+                reinitTimerRef.current = window.setTimeout(async () => {
                   try {
                     gvRef.current?.destroy?.();
                   } catch {}

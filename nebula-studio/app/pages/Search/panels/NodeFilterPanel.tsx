@@ -1,3 +1,5 @@
+// NodeFilterPanel：节点过滤面板
+// 职责：配置过滤条件并应用到当前图数据
 import React, { useMemo, useState } from 'react';
 import { Button, Form, Input, Select, Radio, Collapse, Switch, Tooltip } from 'antd';
 import { EditOutlined, DeleteOutlined } from '@ant-design/icons';

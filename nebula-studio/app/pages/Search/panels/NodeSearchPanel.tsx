@@ -1,3 +1,7 @@
+// NodeSearchPanel：节点搜索面板
+// 职责：
+// - 支持按 VID、标签、子图等维度进行搜索配置
+// - 将用户输入转换为外层可执行的查询/绘图操作
 import React from 'react';
 import { Button, Form, Input, InputNumber, Tabs, Select, Upload, Checkbox, Radio } from 'antd';
 import styles from '../index.module.less';

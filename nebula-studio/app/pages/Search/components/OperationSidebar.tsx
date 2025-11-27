@@ -1,3 +1,7 @@
+// OperationSidebar：左侧操作栏
+// 职责：
+// - 渲染各类操作入口（起始、节点搜索、过滤、扩展、邻居网络、路径查询、属性查询、图算法、列表）
+// - 鼠标悬浮时通知外层展示相应 Panel
 import React from 'react';
 import styles from '../index.module.less';
 import OperationItem from './OperationItem';

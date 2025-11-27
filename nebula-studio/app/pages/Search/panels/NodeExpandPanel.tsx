@@ -1,3 +1,5 @@
+// NodeExpandPanel：节点扩展面板
+// 职责：基于当前选中节点执行邻接扩展或规则扩展
 import React from 'react';
 import { Form, Select, Checkbox, Radio } from 'antd';
 import styles from '../index.module.less';
