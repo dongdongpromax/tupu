@@ -13,6 +13,8 @@ import styles from './index.module.less';
 import { ISchemaEnum } from '@app/interfaces/schema';
 import { makeLineSort, NODE_RADIUS, COLOR_LIST, LINE_STYLE, ARROW_STYLE } from '@app/config/sketch';
 import { v4 as uuidv4 } from 'uuid';
+import SchemaPanel from './components/SchemaPanel';
+import CanvasToolbar from './components/CanvasToolbar';
 import OperationSidebar from './components/OperationSidebar';
 import HoverPanel from './components/HoverPanel';
 import SearchToolbar from './components/SearchToolbar';
@@ -30,6 +32,9 @@ export type OperationType =
   | 'pathQuery'
   | 'propertyQuery'
   | 'graphAlgo'
+  | 'edgePropCalc'
+  | 'snapshot'
+  | 'graphSpace'
   | 'listPanel';
 
 const SearchPage: React.FC = () => {
@@ -177,7 +182,7 @@ const SearchPage: React.FC = () => {
     }));
     makeLineSort(lines as any);
     await editor.schema.setData({ nodes, lines });
-    await editor.schema.format();
+    editor.schema.format();
     editor.graph.line.update();
     editor.controller.autoFit();
     setDataVersion((v) => v + 1);
@@ -224,7 +229,7 @@ const SearchPage: React.FC = () => {
           }));
           makeLineSort(lines as any);
           await editor.schema.setData({ nodes, lines });
-          await editor.schema.format();
+          editor.schema.format();
           editor.graph.line.update();
           editor.controller.autoFit();
           setDataVersion((v) => v + 1);
@@ -239,18 +244,53 @@ const SearchPage: React.FC = () => {
 
   const operations = useMemo(
     () => [
-      { key: 'start', label: intl.get('search.start'), icon: 'icon-studio-btn-play' },
-      { key: 'nodeSearch', label: intl.get('search.nodeSearch'), icon: 'icon-Thumbnail-treeView' },
+      { key: 'nodeSearch', label: intl.get('search.nodeSearch'), icon: 'icon-nav-query2' },
       { key: 'nodeFilter', label: intl.get('search.nodeFilter'), icon: 'icon-nav-filter' },
-      { key: 'nodeExpand', label: intl.get('search.nodeExpand'), icon: 'icon-studio-console-zoomin' },
-      { key: 'neighborNetwork', label: intl.get('search.neighborNetwork'), icon: 'icon-vesoft-sitemap-outline' },
-      { key: 'pathQuery', label: intl.get('search.pathQuery'), icon: 'icon-Thumbnail-treeView' },
-      { key: 'propertyQuery', label: intl.get('search.propertyQuery'), icon: 'icon-studio-console-table' },
-      { key: 'graphAlgo', label: intl.get('search.graphAlgo'), icon: 'icon-studio-console-graph' },
-      { key: 'listPanel', label: intl.get('search.listPanel'), icon: 'icon-studio-console-logs' },
+      { key: 'nodeExpand', label: intl.get('search.nodeExpand'), icon: 'icon-nav-expand' },
+      { key: 'neighborNetwork', label: intl.get('search.neighborNetwork'), icon: 'icon-nav-commonNeighbor' },
+      { key: 'pathQuery', label: intl.get('search.pathQuery'), icon: 'icon-nav-findPath' },
+      { key: 'propertyQuery', label: intl.get('search.propertyQuery'), icon: 'icon-nav-propertyView' },
+      { key: 'graphAlgo', label: intl.get('search.graphAlgo'), icon: 'icon-nav-graphCalculation' },
+      { key: 'edgePropCalc', label: 'Edge Property', icon: 'icon-nav-propertyCalculation' },
+      { key: 'snapshot', label: 'Snapshot', icon: 'icon-snapshot-history' },
+      { key: 'graphSpace', label: 'Graph Space', icon: 'icon-nav-graphSpace' },
     ],
     [intl],
   );
+
+  const handleZoomIn = () => {
+    if (viewMode === '3d') {
+      threeViewRef.current?.zoomIn();
+    } else {
+      sketchViewRef.current?.zoomIn();
+    }
+  };
+
+  const handleZoomOut = () => {
+    if (viewMode === '3d') {
+      threeViewRef.current?.zoomOut();
+    } else {
+      sketchViewRef.current?.zoomOut();
+    }
+  };
+
+  const handleFitView = () => {
+    if (viewMode === '3d') {
+      threeViewRef.current?.fitView();
+    } else {
+      sketchModel.editor?.controller?.autoFit();
+    }
+  };
+
+  const handleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    }
+  };
 
   // 析构 3D 实例，避免资源泄露
   const destroy3D = useCallback(() => {
@@ -305,9 +345,57 @@ const SearchPage: React.FC = () => {
     });
   }, [viewMode, layout]);
 
+  const [selectionStatus, setSelectionStatus] = useState({
+    hasSelection: false,
+    hasMultiSelection: false,
+    canUndo: false,
+    canRedo: false,
+  });
+
+  const handleSelectionChange = useCallback(() => {
+    if (sketchViewRef.current) {
+      setSelectionStatus(sketchViewRef.current.getSelectionStatus());
+    }
+  }, []);
+
+  const handleSetNodeSizeByWeight = useCallback(() => sketchViewRef.current?.setNodeSizeByWeight(), []);
+  const handleResetNodeSize = useCallback(() => sketchViewRef.current?.resetNodeSize(), []);
+  const handleEdgeClustering = useCallback(() => sketchViewRef.current?.clusterEdges(), []);
+  const handleCancelEdgeClustering = useCallback(() => sketchViewRef.current?.cancelClusterEdges(), []);
+  const handleIsolatedVertex = useCallback(() => sketchViewRef.current?.highlightIsolated(), []);
+  const handleHangEdge = useCallback(() => sketchViewRef.current?.highlightHangEdges(), []);
+  const handleCycleDetection = useCallback(() => sketchViewRef.current?.highlightCycles(), []);
+  const handleNStepDetection = useCallback((params: any) => sketchViewRef.current?.nStepDetection(params), []);
+  const handleEdgeClusteringSelected = useCallback(() => sketchViewRef.current?.clusterEdgesSelected(), []);
+  const handleCancelEdgeClusteringSelected = useCallback(() => sketchViewRef.current?.cancelClusterEdgesSelected(), []);
+  const handleHideSelected = useCallback(() => sketchViewRef.current?.hideSelected(), []);
+  const handleHideOthers = useCallback(() => sketchViewRef.current?.hideOthers(), []);
+  const handleUndo = useCallback(() => sketchViewRef.current?.undo(), []);
+  const handleRedo = useCallback(() => sketchViewRef.current?.redo(), []);
+  const handleSearch = useCallback((val: string) => sketchViewRef.current?.search(val), []);
+  const handleSnapshot = useCallback((name: string, remark: string) => sketchViewRef.current?.snapshot(name, remark), []);
+  const handleExport = useCallback((type: 'csv' | 'png') => sketchViewRef.current?.exportData(type), []);
+
+  const handleReheat = useCallback(() => {
+    if (viewMode === '3d') {
+      threeViewRef.current?.reheat();
+    }
+  }, [viewMode]);
+
+  const handleGetThumbnail = useCallback(async () => {
+    if (viewMode === '2d' && sketchViewRef.current) {
+      return sketchViewRef.current.getThumbnail();
+    }
+    return Promise.resolve('');
+  }, [viewMode]);
+
   return (
     <div className={styles.searchPage}>
-      <OperationSidebar operations={operations} onHover={(t) => setHoverType(t)} />
+      <OperationSidebar
+        operations={operations}
+        onClick={(t) => setHoverType(t)}
+        disabled={viewMode === '3d'}
+      />
 
       {hoverType && (
         <HoverPanel
@@ -319,7 +407,9 @@ const SearchPage: React.FC = () => {
           onCancel={() => {
             try {
               form.resetFields();
-            } catch {}
+            } catch (e) {
+              // ignore
+            }
             setHoverType(null);
             setTagGroups([{ category: [], level1: [], level2: [] }]);
             setActiveTab('vid');
@@ -344,6 +434,7 @@ const SearchPage: React.FC = () => {
           layout={layout}
           onViewChange={onViewChange}
           onOverview={onOverview}
+          onReheat={handleReheat}
           onLayoutChange={(val) => {
             setLayout(val);
             if (viewMode === '3d') {
@@ -352,6 +443,27 @@ const SearchPage: React.FC = () => {
               sketchViewRef.current?.applyOverview(val);
             }
           }}
+          onSetNodeSizeByWeight={handleSetNodeSizeByWeight}
+          onResetNodeSize={handleResetNodeSize}
+          onEdgeClustering={handleEdgeClustering}
+          onCancelEdgeClustering={handleCancelEdgeClustering}
+          onIsolatedVertex={handleIsolatedVertex}
+          onHangEdge={handleHangEdge}
+          onCycleDetection={handleCycleDetection}
+          onNStepDetection={handleNStepDetection}
+          onEdgeClusteringSelected={handleEdgeClusteringSelected}
+          onCancelEdgeClusteringSelected={handleCancelEdgeClusteringSelected}
+          onHideSelected={handleHideSelected}
+          onHideOthers={handleHideOthers}
+          onUndo={handleUndo}
+          onRedo={handleRedo}
+          onSearch={handleSearch}
+          onSnapshot={handleSnapshot}
+          onExport={handleExport}
+          hasSelection={selectionStatus.hasSelection}
+          hasMultiSelection={selectionStatus.hasMultiSelection}
+          canUndo={selectionStatus.canUndo}
+          canRedo={selectionStatus.canRedo}
         />
 
         <GraphCanvas
@@ -361,24 +473,83 @@ const SearchPage: React.FC = () => {
           threeRef={threeRef}
           menu={menu}
           menuRef={menuRef}
-          onViewDetail={() => {
+          onExpand={() => {
+            setHoverType('nodeExpand');
+            setMenu({ visible: false, x: 0, y: 0 });
+          }}
+          onCommonNeighbor={() => {
+            setHoverType('neighborNetwork');
+            setMenu({ visible: false, x: 0, y: 0 });
+          }}
+          onFindPath={() => {
+            setHoverType('pathQuery');
+            setMenu({ visible: false, x: 0, y: 0 });
+          }}
+          onNodeStyle={() => {
+            const t = menu.target;
+            if (t?.type !== 'node') return;
+            const instance = modal.info({
+              title: intl.get('common.nodeStyle') || 'Node Style',
+              icon: null,
+              maskClosable: true,
+              content: (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, padding: '10px 0' }}>
+                  {COLOR_LIST.map((c, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        width: 36,
+                        height: 36,
+                        backgroundColor: c.fill,
+                        border: `3px solid ${c.strokeColor}`,
+                        borderRadius: '50%',
+                        cursor: 'pointer',
+                        transition: 'transform 0.2s',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.1)')}
+                      onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+                      onClick={async () => {
+                        const editor = sketchModel.editor;
+                        if (!editor) return;
+                        const data = editor.schema.getData();
+                        const targetId = t.data.uuid || t.data.id;
+                        const nodes = (data.nodes || []).map((n: any) => {
+                          if (n.uuid === targetId) {
+                            return { ...n, fill: c.fill, strokeColor: c.strokeColor };
+                          }
+                          return n;
+                        });
+                        editor.schema.setData({ nodes, lines: data.lines });
+                        setDataVersion((v) => v + 1);
+                        instance.destroy();
+                      }}
+                    />
+                  ))}
+                </div>
+              ),
+              footer: null,
+              closable: true,
+            });
+            setMenu({ visible: false, x: 0, y: 0 });
+          }}
+          onViewProperty={() => {
             const t = menu.target;
             const data = t?.data || {};
             const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
             const displayName = getDisplayName(data);
             modal.info({
-              title: '查看详情',
+              title: intl.get('common.property'),
               content: (
                 <div>
                   {t ? (
                     <>
-                      <div>类型: {t?.type}</div>
-                      <div>名称: {displayName}</div>
+                      <div>{intl.get('common.type')}: {t?.type}</div>
+                      <div>{intl.get('common.name')}: {displayName}</div>
                     </>
                   ) : (
                     <>
-                      <div>节点: {d.nodes.length}</div>
-                      <div>边: {d.lines.length}</div>
+                      <div>Nodes: {d.nodes.length}</div>
+                      <div>Edges: {d.lines.length}</div>
                     </>
                   )}
                 </div>
@@ -386,28 +557,27 @@ const SearchPage: React.FC = () => {
             });
             setMenu({ visible: false, x: 0, y: 0 });
           }}
-          onShowOnlySelected={() => {
-            sketchViewRef.current?.showOnlySelected?.(menu.target);
+          onInvertSelection={() => {
+            sketchViewRef.current?.invertSelection();
             setMenu({ visible: false, x: 0, y: 0 });
           }}
-          onHideSelected={() => {
-            sketchViewRef.current?.hideSelected?.(menu.target);
-            setMenu({ visible: false, x: 0, y: 0 });
-          }}
-          onDownloadImage={() => {
-            sketchViewRef.current?.downloadImage?.();
-            setMenu({ visible: false, x: 0, y: 0 });
+          onFitToSelection={() => {
+             sketchViewRef.current?.applyOverview?.();
+             setMenu({ visible: false, x: 0, y: 0 });
           }}
         />
-        <SketchView
-          ref={sketchViewRef}
-          editorRef={editorRef}
-          overlayRef={overlayRef}
-          sketchModel={sketchModel}
-          onEmptyData={loadFakeGraph}
-          onContextMenu={(x, y, target) => setMenu({ visible: true, x, y, target })}
-          dataVersion={dataVersion}
-        />
+        <div style={{ display: viewMode === '2d' ? 'block' : 'none', width: '100%', height: '100%', position: 'absolute', top: 0, left: 0 }}>
+          <SketchView
+            ref={sketchViewRef}
+            editorRef={editorRef}
+            overlayRef={overlayRef}
+            sketchModel={sketchModel}
+            onEmptyData={loadFakeGraph}
+            onContextMenu={(x, y, target) => setMenu({ visible: true, x, y, target })}
+            dataVersion={dataVersion}
+            onSelectionChange={handleSelectionChange}
+          />
+        </div>
         <ThreeView
           ref={threeViewRef}
           threeRef={threeRef}
@@ -426,6 +596,27 @@ const SearchPage: React.FC = () => {
               target: { type: 'node', data: node },
             });
           }}
+        />
+        
+        <CanvasToolbar
+          layout={layout}
+          onLayoutChange={(val) => {
+            setLayout(val);
+            if (viewMode === '3d') {
+              threeViewRef.current?.applyOverview(val);
+            } else {
+              sketchViewRef.current?.applyOverview(val);
+            }
+          }}
+          onZoomIn={handleZoomIn}
+          onZoomOut={handleZoomOut}
+          onFitView={handleFitView}
+          onFullscreen={handleFullscreen}
+          onGetThumbnail={handleGetThumbnail}
+        />
+
+        <SchemaPanel
+          data={sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] } as any}
         />
       </div>
     </div>

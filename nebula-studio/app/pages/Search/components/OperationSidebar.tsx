@@ -9,8 +9,9 @@ import type { OperationType } from '../index';
 
 const OperationSidebar: React.FC<{
   operations: { key: string; label: string; icon: string }[];
-  onHover: (type: OperationType) => void;
-}> = ({ operations, onHover }) => {
+  onClick: (type: OperationType) => void;
+  disabled?: boolean;
+}> = ({ operations, onClick, disabled }) => {
   return (
     <div className={styles.leftColumn}>
       {operations.map((op) => (
@@ -19,7 +20,8 @@ const OperationSidebar: React.FC<{
           type={op.key as OperationType}
           label={op.label}
           icon={op.icon}
-          onHover={onHover}
+          onClick={onClick}
+          disabled={disabled}
         />
       ))}
     </div>

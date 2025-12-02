@@ -11,11 +11,16 @@ const OperationItem: React.FC<{
   type: OperationType;
   label: string;
   icon: string;
-  onHover: (type: OperationType) => void;
-}> = ({ type, label, icon, onHover }) => {
+  onClick: (type: OperationType) => void;
+  disabled?: boolean;
+}> = ({ type, label, icon, onClick, disabled }) => {
   return (
     <Tooltip title={label} placement="right">
-      <div className={styles.operationItem} onMouseEnter={() => onHover(type)}>
+      <div
+        className={`${styles.operationItem} ${disabled ? styles.disabled : ''}`}
+        onClick={() => !disabled && onClick(type)}
+        style={disabled ? { cursor: 'not-allowed', opacity: 0.5 } : {}}
+      >
         <Icon type={icon} className={styles.operationIcon} />
       </div>
     </Tooltip>

@@ -4,18 +4,37 @@
 // - 提供概览/普通模式切换、仅显示/隐藏选中、下载图片等能力
 // - 监听容器尺寸变化并在必要时重建实例，确保画布尺寸与渲染一致
 import React, { useEffect, useImperativeHandle, forwardRef, useCallback, useRef } from 'react';
-
-import GraphVis from '../plugins/graphvis/graphvis.esm.min.js';
-import { getDefaultConfig } from '../plugins/graphvis/defaultConfig';
+import { App } from 'antd';
+import ForceGraph from '@vesoft-inc/force-graph';
 import { v4 as uuidv4 } from 'uuid';
-import { getDisplayName } from '../utils/display';
 
 export interface SketchViewHandle {
   applyOverview: (type?: string) => void;
   applyNormal: () => void;
   showOnlySelected: (target?: any) => void;
   hideSelected: (target?: any) => void;
+  invertSelection: () => void;
   downloadImage: () => void;
+  setNodeSizeByWeight: () => void;
+  resetNodeSize: () => void;
+  clusterEdges: () => void;
+  cancelClusterEdges: () => void;
+  highlightIsolated: () => void;
+  highlightHangEdges: () => void;
+  highlightCycles: () => void;
+  nStepDetection: (params: { showPath: boolean; steps: number }) => void;
+  clusterEdgesSelected: () => void;
+  cancelClusterEdgesSelected: () => void;
+  hideOthers: () => void;
+  undo: () => void;
+  redo: () => void;
+  search: (value: string) => void;
+  snapshot: (name: string, remark: string) => void;
+  exportData: (type: 'csv' | 'png') => void;
+  getThumbnail: () => Promise<string>;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  getSelectionStatus: () => { hasSelection: boolean; hasMultiSelection: boolean; canUndo: boolean; canRedo: boolean };
 }
 
 interface Props {
@@ -24,16 +43,34 @@ interface Props {
   sketchModel: any;
   onEmptyData: () => void;
   onContextMenu: (x: number, y: number, target?: any) => void;
+  onSelectionChange?: () => void;
   dataVersion?: number;
 }
 
 const SketchView = forwardRef<SketchViewHandle, Props>(
-  ({ editorRef, overlayRef, sketchModel, onEmptyData, onContextMenu, dataVersion }, ref) => {
+  ({ editorRef, overlayRef, sketchModel, onEmptyData, onContextMenu, onSelectionChange, dataVersion }, ref) => {
+    const { message } = App.useApp();
     const gvRef = useRef<any>(null);
     const gvContainerRef = useRef<HTMLDivElement | null>(null);
     const overlayResizeObsRef = useRef<ResizeObserver | null>(null);
     const lastSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
     const reinitTimerRef = useRef<number | null>(null);
+    const historyRef = useRef<any[]>([]);
+    const redoStackRef = useRef<any[]>([]);
+
+    const pushHistory = useCallback(() => {
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      const clone = {
+        nodes: nodes.map((n: any) => ({ ...n })),
+        links: links.map((l: any) => ({ ...l })),
+      };
+      historyRef.current.push(clone);
+      if (historyRef.current.length > 20) historyRef.current.shift();
+      redoStackRef.current = [];
+      onSelectionChange?.();
+    }, [onSelectionChange]);
 
     const applyOverview = useCallback(
       (type?: string) => {
@@ -419,47 +456,55 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               }
               return { nodes: [], links: [] };
             };
-            const data = gen(t);
-            gv.clearAll();
-            gv.addGraph({ nodes: data.nodes, links: data.links });
-            const layoutMap: any = {
-              hierarchy: 'hierarchical',
-              flow: 'hierarchical',
-              sankey: 'hierarchical',
-              compactTree: 'hierarchical',
-              indentTree: 'hierarchical',
-              org: 'hierarchical',
-              mindMap: 'hierarchical',
-              radial: 'circle',
-              arc: 'circle',
-              pack: 'circle',
-            };
-            const layoutName = layoutMap[t] || t;
-            if (layoutName === 'grid' || layoutName === 'hierarchical' || layoutName === 'circle') {
-              gv.excuteLocalLayout(layoutName, {}, () => {}, true);
-            }
-            gv.moveCenter();
-            gv.zoomFit?.();
-            return;
+          const data = gen(t);
+          // gv.clearAll();
+          // gv.addGraph({ nodes: data.nodes, links: data.links });
+          gv.graphData(data);
+          
+          if (['hierarchy', 'flow', 'org', 'mindMap', 'compactTree', 'indentTree', 'sankey'].includes(t)) {
+            gv.dagMode('td');
+          } else if (t === 'radial') {
+            gv.dagMode('radialout');
+          } else {
+            gv.dagMode(null);
           }
-          const layout = t === 'hierarchy' ? 'hierarchical' : t;
-          if (layout === 'grid' || layout === 'hierarchical' || layout === 'circle') {
-            gv.excuteLocalLayout(layout, {}, () => {}, true);
-          }
-          gv.moveCenter();
-          gv.zoomFit?.();
+          gv.numDimensions(2); // re-heat
           return;
         }
-      },
-      [sketchModel.editor, editorRef.current],
-    );
+        
+        // For other layouts or if not in specials list
+        gv.dagMode(null);
+        gv.numDimensions(2);
+      }
+    },
+    [sketchModel.editor, editorRef.current],
+  );
 
     const applyNormal = useCallback(() => {
       const gv = gvRef.current;
       if (gv) {
-        gv.stopLayout?.();
-        gv.moveCenter?.();
-        gv.refreshView?.();
+        gv.dagMode(null);
+        // Reset to normal data
+        const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
+        const nodes = (d.nodes || []).map((n: any) => ({
+          id: n.uuid,
+          label: n.name,
+          name: n.name,
+          type: 'Tag',
+          properties: { label: n.name },
+          color: n.fill,
+          fill: n.fill,
+          strokeColor: n.strokeColor,
+        }));
+        const links = (d.lines || []).map((l: any) => ({
+          id: l.uuid,
+          label: l.name,
+          type: 'Edge',
+          properties: {},
+          source: l.from,
+          target: l.to,
+        }));
+        gv.graphData({ nodes, links });
         return;
       }
       const editor = sketchModel.editor;
@@ -491,6 +536,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             name: n.name,
             type: 'Tag',
             properties: { label: n.name },
+            color: n.fill,
+            fill: n.fill,
+            strokeColor: n.strokeColor,
           }));
           const linksG = links.map((l: any) => ({
             id: l.uuid,
@@ -500,9 +548,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             source: l.from,
             target: l.to,
           }));
-          gv.clearAll();
-          gv.addGraph({ nodes: nodesG, links: linksG });
-          gv.moveCenter?.();
+          gv.graphData({ nodes: nodesG, links: linksG });
           return;
         }
         const neighborIds = new Set<string>();
@@ -521,6 +567,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           name: n.name,
           type: 'Tag',
           properties: { label: n.name },
+          color: n.fill,
+          fill: n.fill,
+          strokeColor: n.strokeColor,
         }));
         const linksG = links.map((l: any) => ({
           id: l.uuid,
@@ -530,77 +579,63 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           source: l.from,
           target: l.to,
         }));
-        gv.clearAll();
-        gv.addGraph({ nodes: nodesG, links: linksG });
-        gv.moveCenter?.();
-        gv.zoomFit?.();
+        gv.graphData({ nodes: nodesG, links: linksG });
       },
       [sketchModel.editor],
     );
 
     const hideSelected = useCallback(
       (target?: any) => {
+        pushHistory();
         const gv = gvRef.current;
         if (!gv) return;
-        const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
-        const nodesAll = d.nodes || [];
-        const linksAll = d.lines || [];
-        if (target?.type === 'link') {
-          const links = linksAll.filter((l: any) => l.uuid !== (target?.data?.id || target?.data?.uuid));
-          const nodeIds = new Set<string>();
-          links.forEach((l: any) => {
-            nodeIds.add(l.from);
-            nodeIds.add(l.to);
-          });
-          const nodes = nodesAll.filter((n: any) => nodeIds.has(n.uuid));
-          const nodesG = nodes.map((n: any) => ({
-            id: n.uuid,
-            label: n.name,
-            name: n.name,
-            type: 'Tag',
-            properties: { label: n.name },
-          }));
-          const linksG = links.map((l: any) => ({
-            id: l.uuid,
-            label: l.name,
-            type: 'Edge',
-            properties: {},
-            source: l.from,
-            target: l.to,
-          }));
-          gv.clearAll();
-          gv.addGraph({ nodes: nodesG, links: linksG });
-          gv.moveCenter?.();
-          return;
+        const { nodes, links } = gv.graphData();
+        
+        const nodesToRemove = new Set<string>();
+        
+        if (target) {
+          if (target.type === 'link') {
+            const id = target.data?.id || target.data?.uuid;
+            const newLinks = links.filter((l: any) => l.id !== id);
+            gv.graphData({ nodes, links: newLinks });
+            return;
+          } else {
+            const id = target.data?.id || target.data?.uuid;
+            if (id) nodesToRemove.add(id);
+          }
+        } else {
+          nodes.filter((n: any) => n.showSelected).forEach((n: any) => nodesToRemove.add(n.id));
         }
-        const id = target?.data?.id || target?.data?.uuid;
-        const nodes = nodesAll.filter((n: any) => n.uuid !== id);
-        const links = linksAll.filter((l: any) => l.from !== id && l.to !== id);
-        const nodesG = nodes.map((n: any) => ({
-          id: n.uuid,
-          label: n.name,
-          name: n.name,
-          type: 'Tag',
-          properties: { label: n.name },
-        }));
-        const linksG = links.map((l: any) => ({
-          id: l.uuid,
-          label: l.name,
-          type: 'Edge',
-          properties: {},
-          source: l.from,
-          target: l.to,
-        }));
-        gv.clearAll();
-        gv.addGraph({ nodes: nodesG, links: linksG });
-        gv.moveCenter?.();
+
+        if (nodesToRemove.size === 0) return;
+
+        const newNodes = nodes.filter((n: any) => !nodesToRemove.has(n.id));
+        const newLinks = links.filter((l: any) => {
+          const s = typeof l.source === 'object' ? l.source.id : l.source;
+          const t = typeof l.target === 'object' ? l.target.id : l.target;
+          return !nodesToRemove.has(s) && !nodesToRemove.has(t);
+        });
+        
+        gv.graphData({ nodes: newNodes, links: newLinks });
       },
-      [sketchModel.editor],
+      [pushHistory],
     );
+
+    const invertSelection = useCallback(() => {
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes } = gv.graphData();
+      if (Array.isArray(nodes)) {
+        nodes.forEach((n: any) => {
+          n.showSelected = !n.showSelected;
+        });
+        // Trigger update
+        gv.nodeColor(gv.nodeColor());
+      }
+    }, []);
 
     const downloadImage = useCallback(() => {
       try {
-        // Lazy import to avoid bundle size impacts
         // eslint-disable-next-line @typescript-eslint/no-var-requires
         const domtoimage = require('dom-to-image');
         const el = gvContainerRef.current;
@@ -611,43 +646,562 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           a.download = 'graph.png';
           a.click();
         });
-      } catch {}
+      } catch (error) {
+        console.warn('Download image failed:', error);
+      }
     }, []);
 
-    useImperativeHandle(ref, () => ({ applyOverview, applyNormal, showOnlySelected, hideSelected, downloadImage }), [
-      applyOverview,
-      applyNormal,
-      showOnlySelected,
-      hideSelected,
-      downloadImage,
-    ]);
+    const setNodeSizeByWeight = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      nodes.forEach((n: any) => {
+        const inDegree = links.filter((l: any) => (typeof l.target === 'object' ? l.target.id : l.target) === n.id).length;
+        const outDegree = links.filter((l: any) => (typeof l.source === 'object' ? l.source.id : l.source) === n.id).length;
+        const weight = inDegree + outDegree;
+        n.val = 5 + weight * 0.5;
+      });
+      gv.graphData({ nodes, links });
+    }, [pushHistory]);
+
+    const resetNodeSize = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      nodes.forEach((n: any) => {
+        n.val = 5;
+      });
+      gv.graphData({ nodes, links });
+    }, [pushHistory]);
+
+    const clusterEdges = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      const groups: Record<string, any[]> = {};
+      links.forEach((l: any) => {
+        const s = typeof l.source === 'object' ? l.source.id : l.source;
+        const t = typeof l.target === 'object' ? l.target.id : l.target;
+        const key = `${s}-${t}-${l.type || 'edge'}`;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(l);
+      });
+      const newLinks: any[] = [];
+      Object.values(groups).forEach((group) => {
+        if (group.length > 1) {
+          const first = group[0];
+          newLinks.push({
+            ...first,
+            id: `cluster-${first.id}`,
+            label: `${first.label || ''} (${group.length})`,
+            _clustered: group,
+          });
+        } else {
+          newLinks.push(group[0]);
+        }
+      });
+      gv.graphData({ nodes, links: newLinks });
+    }, [pushHistory]);
+
+    const cancelClusterEdges = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      let newLinks: any[] = [];
+      links.forEach((l: any) => {
+        if (l._clustered) {
+          newLinks = newLinks.concat(l._clustered);
+        } else {
+          newLinks.push(l);
+        }
+      });
+      gv.graphData({ nodes, links: newLinks });
+    }, [pushHistory]);
+
+    const highlightIsolated = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      nodes.forEach((n: any) => {
+        const degree = links.filter(
+          (l: any) =>
+            (typeof l.source === 'object' ? l.source.id : l.source) === n.id ||
+            (typeof l.target === 'object' ? l.target.id : l.target) === n.id,
+        ).length;
+        if (degree === 0) {
+          n.color = '#ff4d4f';
+          n.strokeColor = '#cf1322';
+        }
+      });
+      gv.graphData({ nodes, links });
+    }, [pushHistory]);
+
+    const highlightHangEdges = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      nodes.forEach((n: any) => {
+        const degree = links.filter(
+          (l: any) =>
+            (typeof l.source === 'object' ? l.source.id : l.source) === n.id ||
+            (typeof l.target === 'object' ? l.target.id : l.target) === n.id,
+        ).length;
+        if (degree > 0) {
+          n.color = '#52c41a';
+          n.strokeColor = '#237804';
+        }
+      });
+      gv.graphData({ nodes, links });
+    }, [pushHistory]);
+
+    const highlightCycles = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      const pairs = new Set<string>();
+      links.forEach((l: any) => {
+        const s = typeof l.source === 'object' ? l.source.id : l.source;
+        const t = typeof l.target === 'object' ? l.target.id : l.target;
+        const reverse = links.find((rl: any) => {
+          const rs = typeof rl.source === 'object' ? rl.source.id : rl.source;
+          const rt = typeof rl.target === 'object' ? rl.target.id : rl.target;
+          return rs === t && rt === s;
+        });
+        if (reverse) {
+          pairs.add(s);
+          pairs.add(t);
+        }
+      });
+      nodes.forEach((n: any) => {
+        if (pairs.has(n.id)) {
+          n.color = '#faad14';
+          n.strokeColor = '#d48806';
+        }
+      });
+      gv.graphData({ nodes, links });
+    }, [pushHistory]);
+
+    const nStepDetection = useCallback(
+      ({ showPath, steps }: { showPath: boolean; steps: number }) => {
+        pushHistory();
+        const gv = gvRef.current;
+        if (!gv) return;
+        const { nodes, links } = gv.graphData();
+        const selected = nodes.filter((n: any) => n.showSelected);
+        if (selected.length === 0) return;
+
+        const visited = new Set<string>();
+        const queue: { id: string; step: number }[] = selected.map((n: any) => ({ id: n.id, step: 0 }));
+        selected.forEach((n: any) => visited.add(n.id));
+
+        const pathLinks = new Set<string>();
+
+        while (queue.length > 0) {
+          const { id, step } = queue.shift()!;
+          if (step >= steps) continue;
+
+          links.forEach((l: any) => {
+            const s = typeof l.source === 'object' ? l.source.id : l.source;
+            const t = typeof l.target === 'object' ? l.target.id : l.target;
+
+            if (s === id && !visited.has(t)) {
+              visited.add(t);
+              queue.push({ id: t, step: step + 1 });
+              pathLinks.add(l.id);
+            }
+          });
+        }
+
+        nodes.forEach((n: any) => {
+          if (visited.has(n.id) && !selected.find((s: any) => s.id === n.id)) {
+            n.color = '#13c2c2';
+          }
+        });
+
+        if (showPath) {
+          links.forEach((l: any) => {
+            if (pathLinks.has(l.id)) {
+              l.width = 3;
+              l.color = '#13c2c2';
+              l.particles = 2;
+            }
+          });
+          gv.linkDirectionalParticles((l: any) => l.particles || 0);
+        }
+
+        gv.graphData({ nodes, links });
+      },
+      [pushHistory],
+    );
+
+    const clusterEdgesSelected = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      const selectedIds = new Set(nodes.filter((n: any) => n.showSelected).map((n: any) => n.id));
+      if (selectedIds.size < 2) return;
+
+      const groups: Record<string, any[]> = {};
+      const keptLinks: any[] = [];
+
+      links.forEach((l: any) => {
+        const s = typeof l.source === 'object' ? l.source.id : l.source;
+        const t = typeof l.target === 'object' ? l.target.id : l.target;
+        if (selectedIds.has(s) && selectedIds.has(t)) {
+          const key = `${s}-${t}-${l.type || 'edge'}`;
+          if (!groups[key]) groups[key] = [];
+          groups[key].push(l);
+        } else {
+          keptLinks.push(l);
+        }
+      });
+
+      const hasClusterable = Object.values(groups).some((group) => group.length > 1);
+      if (!hasClusterable) {
+        message.info('没有符合条件的聚合边');
+        return;
+      }
+
+      const newLinks = [...keptLinks];
+      Object.values(groups).forEach((group) => {
+        if (group.length > 1) {
+          const first = group[0];
+          newLinks.push({
+            ...first,
+            id: `cluster-${first.id}`,
+            label: `${first.label || ''} (${group.length})`,
+            _clustered: group,
+          });
+        } else {
+          newLinks.push(group[0]);
+        }
+      });
+      gv.graphData({ nodes, links: newLinks });
+    }, [pushHistory, message]);
+
+    const cancelClusterEdgesSelected = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      const selectedIds = new Set(nodes.filter((n: any) => n.showSelected).map((n: any) => n.id));
+
+      let newLinks: any[] = [];
+      links.forEach((l: any) => {
+        const s = typeof l.source === 'object' ? l.source.id : l.source;
+        const t = typeof l.target === 'object' ? l.target.id : l.target;
+        if (l._clustered && (selectedIds.has(s) || selectedIds.has(t))) {
+          newLinks = newLinks.concat(l._clustered);
+        } else {
+          newLinks.push(l);
+        }
+      });
+      gv.graphData({ nodes, links: newLinks });
+    }, [pushHistory]);
+
+    const hideOthers = useCallback(() => {
+      pushHistory();
+      const gv = gvRef.current;
+      if (!gv) return;
+      const { nodes, links } = gv.graphData();
+      const selectedIds = new Set(nodes.filter((n: any) => n.showSelected).map((n: any) => n.id));
+
+      const newNodes = nodes.filter((n: any) => selectedIds.has(n.id));
+      const newLinks = links.filter((l: any) => {
+        const s = typeof l.source === 'object' ? l.source.id : l.source;
+        const t = typeof l.target === 'object' ? l.target.id : l.target;
+        return selectedIds.has(s) && selectedIds.has(t);
+      });
+      gv.graphData({ nodes: newNodes, links: newLinks });
+    }, [pushHistory]);
+
+    const undo = useCallback(() => {
+      if (historyRef.current.length === 0) return;
+      const gv = gvRef.current;
+      if (!gv) return;
+      const currentData = gv.graphData();
+      redoStackRef.current.push({
+        nodes: currentData.nodes.map((n: any) => ({ ...n })),
+        links: currentData.links.map((l: any) => ({ ...l })),
+      });
+      const prevState = historyRef.current.pop();
+      gv.graphData(prevState);
+      onSelectionChange?.();
+    }, [onSelectionChange]);
+
+    const redo = useCallback(() => {
+      if (redoStackRef.current.length === 0) return;
+      const gv = gvRef.current;
+      if (!gv) return;
+      const currentData = gv.graphData();
+      historyRef.current.push({
+        nodes: currentData.nodes.map((n: any) => ({ ...n })),
+        links: currentData.links.map((l: any) => ({ ...l })),
+      });
+      const nextState = redoStackRef.current.pop();
+      gv.graphData(nextState);
+      onSelectionChange?.();
+    }, [onSelectionChange]);
+
+    const search = useCallback(
+      (value: string) => {
+        const gv = gvRef.current;
+        if (!gv) return;
+        const { nodes } = gv.graphData();
+        let found = false;
+        nodes.forEach((n: any) => {
+          if (n.id === value || (n.properties && Object.values(n.properties).some((v) => String(v).includes(value)))) {
+            n.showSelected = true;
+            found = true;
+          }
+        });
+        if (found) {
+          gv.nodeColor(gv.nodeColor());
+          onSelectionChange?.();
+        }
+      },
+      [onSelectionChange],
+    );
+
+    const snapshot = useCallback((name: string, remark: string) => {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const domtoimage = require('dom-to-image');
+        const el = gvContainerRef.current;
+        if (!el) return;
+        domtoimage.toPng(el, { bgcolor: '#FFFFFF' }).then((url: string) => {
+          const a = document.createElement('a');
+          a.href = url;
+          const fileName = remark ? `${name || 'snapshot'}-${remark}.png` : `${name || 'snapshot'}.png`;
+          a.download = fileName;
+          a.click();
+        });
+      } catch (error) {
+        console.warn('Snapshot failed:', error);
+      }
+    }, []);
+
+    const getThumbnail = useCallback(() => {
+      return new Promise<string>((resolve, reject) => {
+        try {
+          const el = gvContainerRef.current;
+          if (!el) {
+            reject('No container');
+            return;
+          }
+          const canvas = el.querySelector('canvas');
+          if (canvas) {
+            try {
+              const url = canvas.toDataURL('image/png');
+              resolve(url);
+              return;
+            } catch (err) {
+              console.warn('Canvas toDataURL failed', err);
+            }
+          }
+          
+          // Fallback to dom-to-image if canvas method fails or canvas not found
+          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          const domtoimage = require('dom-to-image');
+          domtoimage.toPng(el, { bgcolor: '#FFFFFF', quality: 0.5 }).then((url: string) => {
+            resolve(url);
+          }).catch((err: any) => reject(err));
+        } catch (error) {
+          reject(error);
+        }
+      });
+    }, []);
+
+    const exportData = useCallback(
+      (type: 'csv' | 'png') => {
+        if (type === 'png') {
+          snapshot('export', '');
+        } else {
+          const gv = gvRef.current;
+          if (!gv) return;
+          const { nodes, links } = gv.graphData();
+          let csv = 'Type,ID,Name,Source,Target\n';
+          nodes.forEach((n: any) => {
+            csv += `Node,${n.id},${n.name || ''},,\n`;
+          });
+          links.forEach((l: any) => {
+            const s = typeof l.source === 'object' ? l.source.id : l.source;
+            const t = typeof l.target === 'object' ? l.target.id : l.target;
+            csv += `Edge,${l.id},${l.label || ''},${s},${t}\n`;
+          });
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'graph_data.csv';
+          a.click();
+        }
+      },
+      [snapshot],
+    );
+
+    const zoomIn = useCallback(() => {
+    const gv = gvRef.current;
+    if (!gv) return;
+    const currentZoom = gv.zoom();
+    gv.zoom(currentZoom * 1.2, 400);
+  }, []);
+
+  const zoomOut = useCallback(() => {
+    const gv = gvRef.current;
+    if (!gv) return;
+    const currentZoom = gv.zoom();
+    gv.zoom(currentZoom * 0.8, 400);
+  }, []);
+
+  const getSelectionStatus = useCallback(() => {
+      const gv = gvRef.current;
+      if (!gv) return { hasSelection: false, hasMultiSelection: false, canUndo: false, canRedo: false };
+      const { nodes } = gv.graphData();
+      const selected = nodes.filter((n: any) => n.showSelected);
+      return {
+        hasSelection: selected.length > 0,
+        hasMultiSelection: selected.length > 1,
+        canUndo: historyRef.current.length > 0,
+        canRedo: redoStackRef.current.length > 0,
+      };
+    }, []);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        applyOverview,
+        applyNormal,
+        showOnlySelected,
+        hideSelected,
+        invertSelection,
+        downloadImage,
+        setNodeSizeByWeight,
+        resetNodeSize,
+        clusterEdges,
+        cancelClusterEdges,
+        highlightIsolated,
+        highlightHangEdges,
+        highlightCycles,
+        nStepDetection,
+        clusterEdgesSelected,
+        cancelClusterEdgesSelected,
+        hideOthers,
+        undo,
+        redo,
+        search,
+        snapshot,
+        exportData,
+        zoomIn,
+        zoomOut,
+        getSelectionStatus,
+        getThumbnail,
+      }),
+      [
+        applyOverview,
+        applyNormal,
+        showOnlySelected,
+        hideSelected,
+        invertSelection,
+        downloadImage,
+        setNodeSizeByWeight,
+        resetNodeSize,
+        clusterEdges,
+        cancelClusterEdges,
+        highlightIsolated,
+        highlightHangEdges,
+        highlightCycles,
+        nStepDetection,
+        clusterEdgesSelected,
+        cancelClusterEdgesSelected,
+        hideOthers,
+        undo,
+        redo,
+        search,
+        snapshot,
+        exportData,
+        zoomIn,
+        zoomOut,
+        getSelectionStatus,
+        getThumbnail,
+      ],
+    );
     useEffect(() => {
       let canceled = false;
-      let brandObs: MutationObserver | null = null;
       const initGraphVis = async (overlay: HTMLDivElement) => {
         gvContainerRef.current = overlay;
         try {
-          const gv = new (GraphVis as any)({
-            container: overlay,
-            licenseKey: 'licensekey',
-            config: getDefaultConfig(),
-          });
-          gv.setDragHideLine(false);
-          gv.setSmoothWheelMode(true);
-          gv.setShowDetailScale(0.03);
-          gv.openDragNodeRelateMove(true);
-          gv.setBackGroundColor('#fff');
-          gvRef.current = gv;
-          const removeBrand = () => {
-            Array.from(overlay.querySelectorAll('a[href*="graphvis.cn"]')).forEach((n) => n.remove());
-            Array.from(overlay.querySelectorAll('*')).forEach((n: any) => {
-              const t = (n.innerText || '').toLowerCase();
-              if (t.includes('graphvis.cn')) n.remove();
+          const gv = ForceGraph()(overlay)
+            .width(overlay.offsetWidth)
+            .height(overlay.offsetHeight)
+            .backgroundColor('#fff')
+            .nodeId('id')
+            .nodeLabel('name')
+            .nodeVal(5)
+            .nodeRelSize(4)
+            .linkSource('source')
+            .linkTarget('target')
+            .linkColor(() => '#999')
+            .linkWidth(1.5)
+            .linkDirectionalArrowLength(3.5)
+            .linkDirectionalArrowRelPos(1)
+            .onNodeClick((node: any) => {
+              node.showSelected = !node.showSelected;
+              gv.nodeColor(gv.nodeColor()); // trigger update
+              onSelectionChange?.();
+            })
+            .onNodeRightClick((node: any, event: any) => {
+               const rect = overlay.getBoundingClientRect();
+               const x = event.clientX - rect.left;
+               const y = event.clientY - rect.top;
+               onContextMenu(x, y, { type: 'node', data: node });
+            })
+            .onLinkRightClick((link: any, event: any) => {
+               const rect = overlay.getBoundingClientRect();
+               const x = event.clientX - rect.left;
+               const y = event.clientY - rect.top;
+               onContextMenu(x, y, { type: 'link', data: link });
+            })
+            .nodeCanvasObject((node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
+               const label = node.name || node.label || '';
+               const fontSize = 12 / globalScale;
+               ctx.font = `${fontSize}px Sans-Serif`;
+               
+               // Draw node
+               ctx.beginPath();
+               const r = 5;
+               ctx.arc(node.x, node.y, r, 0, 2 * Math.PI, false);
+               ctx.fillStyle = node.color || node.fill || '#FF7875';
+               ctx.fill();
+               
+               // Selection
+               if (node.showSelected) {
+                  ctx.strokeStyle = '#1890ff';
+                  ctx.lineWidth = 2 / globalScale;
+                  ctx.stroke();
+               } else if (node.strokeColor) {
+                  ctx.strokeStyle = node.strokeColor;
+                  ctx.lineWidth = 1 / globalScale;
+                  ctx.stroke();
+               }
+
+               // Label
+               ctx.textAlign = 'center';
+               ctx.textBaseline = 'middle';
+               ctx.fillStyle = '#666';
+               ctx.fillText(label, node.x, node.y + r + fontSize);
             });
-          };
-          removeBrand();
-          brandObs = new MutationObserver(() => removeBrand());
-          brandObs.observe(overlay, { childList: true, subtree: true });
+            
+          gvRef.current = gv;
+          
           const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
           const nodes = (d.nodes || []).map((n: any) => ({
             id: n.uuid,
@@ -655,6 +1209,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             name: n.name,
             type: 'Tag',
             properties: { label: n.name },
+            color: n.fill,
+            fill: n.fill,
+            strokeColor: n.strokeColor,
           }));
           const links = (d.lines || []).map((l: any) => ({
             id: l.uuid,
@@ -664,45 +1221,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             source: l.from,
             target: l.to,
           }));
-          gv.addGraph({ nodes, links });
-            gv.registEventListener('node', 'mouseOver', (_event: MouseEvent, node: any) => {
-              node.showSelected = true;
-              node.headTipText = getDisplayName(node);
-            });
-          gv.registEventListener('node', 'mouseOut', (_event: MouseEvent, node: any) => {
-            node.showSelected = false;
-            node.headTipText = null;
-          });
-          gv.registEventListener('node', 'click', (_event: MouseEvent, node: any) => {
-            node.showSelected = !node.showSelected;
-          });
-          gv.registEventListener('link', 'mouseOver', (_ev: MouseEvent, link: any) => {
-            if (link?.source) link.source.showSelected = true;
-            if (link?.target) link.target.showSelected = true;
-          });
-          gv.registEventListener('link', 'mouseOut', (_ev: MouseEvent, link: any) => {
-            if (link?.source) link.source.showSelected = false;
-            if (link?.target) link.target.showSelected = false;
-          });
-          gv.registRightMenu?.('node', {
-            show: (evt: MouseEvent, _client: any, node: any) => {
-              const rect = (gvContainerRef.current || overlay).getBoundingClientRect();
-              const x = (evt as any).clientX - rect.left;
-              const y = (evt as any).clientY - rect.top;
-              onContextMenu(x, y, { type: 'node', data: node });
-            },
-            hide: () => {},
-          });
-          gv.registRightMenu?.('link', {
-            show: (evt: MouseEvent, _client: any, link: any) => {
-              const rect = (gvContainerRef.current || overlay).getBoundingClientRect();
-              const x = (evt as any).clientX - rect.left;
-              const y = (evt as any).clientY - rect.top;
-              onContextMenu(x, y, { type: 'link', data: link });
-            },
-            hide: () => {},
-          });
-        } catch {}
+          gv.graphData({ nodes, links });
+        } catch (error) {
+          console.warn('Init GraphVis failed:', error);
+        }
       };
       const waitAndInit = () => {
         if (canceled) return;
@@ -736,20 +1258,19 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 lastSizeRef.current = { w, h };
                 if (reinitTimerRef.current) clearTimeout(reinitTimerRef.current);
                 reinitTimerRef.current = window.setTimeout(async () => {
-                  try {
-                    gvRef.current?.destroy?.();
-                  } catch {}
-                  try {
-                    brandObs?.disconnect?.();
-                  } catch {}
                   const ov = overlayRef.current || overlay;
-                  if (ov) await initGraphVis(ov);
+                  if (ov && gvRef.current) {
+                     gvRef.current.width(w);
+                     gvRef.current.height(h);
+                  }
                 }, 100);
               }
             });
             try {
               overlayResizeObsRef.current.observe(overlay);
-            } catch {}
+            } catch (error) {
+              console.warn('ResizeObserver observe failed:', error);
+            }
           }
           if (canceled) return;
 
@@ -764,19 +1285,25 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       return () => {
         canceled = true;
         try {
-          gvRef.current?.destroy?.();
-        } catch {}
+           // Cleanup ForceGraph? It is just a DOM element manipulation usually
+           if (gvContainerRef.current) {
+              gvContainerRef.current.innerHTML = '';
+           }
+        } catch (e) {
+          // ignore
+        }
 
-        try {
-          brandObs?.disconnect?.();
-        } catch {}
         try {
           overlayResizeObsRef.current?.disconnect?.();
           overlayResizeObsRef.current = null;
-        } catch {}
+        } catch (e) {
+          // ignore
+        }
         try {
           if (reinitTimerRef.current) clearTimeout(reinitTimerRef.current);
-        } catch {}
+        } catch (e) {
+          // ignore
+        }
       };
     }, []);
 
@@ -790,6 +1317,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           name: n.name,
           type: 'Tag',
           properties: { label: n.name },
+          color: n.fill,
+          fill: n.fill,
+          strokeColor: n.strokeColor,
         }));
         const linksG = (d.lines || []).map((l: any) => ({
           id: l.uuid,
@@ -799,9 +1329,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           source: l.from,
           target: l.to,
         }));
-        gv.clearAll();
-        gv.addGraph({ nodes: nodesG, links: linksG });
-        gv.moveCenter?.();
+        gv.graphData({ nodes: nodesG, links: linksG });
       }
     }, [dataVersion, sketchModel.editor]);
     return null;

@@ -8,7 +8,7 @@ import styles from '../index.module.less';
 import ContextMenu from './ContextMenu';
 
 // 通用右键菜单状态类型，供外部（index.tsx）复用
-export type MenuState = { visible: boolean; x: number; y: number; target?: any };
+export interface MenuState { visible: boolean; x: number; y: number; target?: any }
 
 interface Props {
   viewMode: '2d' | '3d' | 'overview';
@@ -17,13 +17,19 @@ interface Props {
   overlayRef: React.RefObject<HTMLDivElement>;
   menu: MenuState;
   menuRef: React.RefObject<HTMLDivElement>;
-  onViewDetail: () => void;
-  onShowOnlySelected: () => void;
-  onHideSelected: () => void;
-  onDownloadImage: () => void;
+  onExpand: () => void;
+  onCommonNeighbor: () => void;
+  onFindPath: () => void;
+  onNodeStyle: () => void;
+  onViewProperty: () => void;
+  onInvertSelection: () => void;
+  onFitToSelection: () => void;
 }
 
-const GraphCanvas: React.FC<Props> = ({ viewMode, editorRef, overlayRef, threeRef, menu, menuRef, onViewDetail, onShowOnlySelected, onHideSelected, onDownloadImage }) => {
+const GraphCanvas: React.FC<Props> = ({ 
+  viewMode, editorRef, overlayRef, threeRef, menu, menuRef, 
+  onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection, onFitToSelection 
+}) => {
   // 整体画布包裹容器，用于定位右键菜单的绝对位置参考
   const canvasRef = useRef<HTMLDivElement>(null);
   return (
@@ -40,10 +46,13 @@ const GraphCanvas: React.FC<Props> = ({ viewMode, editorRef, overlayRef, threeRe
         y={menu.y}
         target={menu.target}
         menuRef={menuRef}
-        onViewDetail={onViewDetail}
-        onShowOnlySelected={onShowOnlySelected}
-        onHideSelected={onHideSelected}
-        onDownloadImage={onDownloadImage}
+        onExpand={onExpand}
+        onCommonNeighbor={onCommonNeighbor}
+        onFindPath={onFindPath}
+        onNodeStyle={onNodeStyle}
+        onViewProperty={onViewProperty}
+        onInvertSelection={onInvertSelection}
+        onFitToSelection={onFitToSelection}
       />
     </div>
   );

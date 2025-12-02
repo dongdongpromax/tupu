@@ -3,30 +3,79 @@
 // - 通过 visible/x/y 控制菜单的展示与定位
 // - 提供查看详情、仅显示选中、隐藏选中、下载图片等通用操作入口
 import React from 'react';
+import Icon from '@app/components/Icon';
+import styles from '../index.module.less';
 
-type Props = {
+interface Props {
   visible: boolean;
   x: number;
   y: number;
   target?: any;
   menuRef: React.RefObject<HTMLDivElement>;
-  onViewDetail: () => void;
-  onShowOnlySelected: () => void;
-  onHideSelected: () => void;
-  onDownloadImage: () => void;
-};
+  onExpand?: () => void;
+  onCommonNeighbor?: () => void;
+  onFindPath?: () => void;
+  onNodeStyle?: () => void;
+  onViewProperty: () => void;
+  onInvertSelection?: () => void;
+  onFitToSelection?: () => void;
+}
 
-const ContextMenu: React.FC<Props> = ({ visible, x, y, target, menuRef, onViewDetail, onShowOnlySelected, onHideSelected, onDownloadImage }) => {
+const ContextMenu: React.FC<Props> = ({ 
+  visible, x, y, target, menuRef, 
+  onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection, onFitToSelection 
+}) => {
   if (!visible) return null;
+  
+  const isNode = target?.type === 'node';
+  // const isEdge = target?.type === 'edge';
+
   return (
     <div
       ref={menuRef}
-      style={{ position: 'absolute', left: x, top: y, background: '#fff', border: '1px solid #e7e9ee', borderRadius: 6, boxShadow: '0 2px 8px rgba(0,0,0,0.15)', zIndex: 20 }}
+      className={styles.contextMenu}
+      style={{ left: x, top: y }}
     >
-      <div style={{ padding: '8px 12px', cursor: 'pointer' }} onClick={onViewDetail}>查看详情</div>
-      {target && <div style={{ padding: '8px 12px', cursor: 'pointer' }} onClick={onShowOnlySelected}>仅显示选中</div>}
-      {target && <div style={{ padding: '8px 12px', cursor: 'pointer' }} onClick={onHideSelected}>隐藏选中</div>}
-      <div style={{ padding: '8px 12px', cursor: 'pointer' }} onClick={onDownloadImage}>下载图谱图片</div>
+      <div className={styles.menuItem} onClick={onExpand}>
+        <Icon type="icon-nav-expand" className={styles.menuIcon} />
+        <span>拓展</span>
+      </div>
+      
+      <div className={`${styles.menuItem} ${!isNode ? styles.disabled : ''}`} onClick={isNode ? onCommonNeighbor : undefined}>
+        <Icon type="icon-nav-commonNeighbor" className={styles.menuIcon} />
+        <span>共同邻居</span>
+      </div>
+      
+      <div className={`${styles.menuItem} ${!isNode ? styles.disabled : ''}`} onClick={isNode ? onFindPath : undefined}>
+        <Icon type="icon-nav-findPath" className={styles.menuIcon} />
+        <span>路径查询</span>
+      </div>
+      
+      {isNode && (
+        <div className={styles.menuColorItem} onClick={onNodeStyle}>
+           <div className={styles.nodeStyleSet}>
+              <div className={styles.colorGroup}>
+                <span className={styles.circle} style={{ backgroundColor: target?.data?.color || '#FF7875' }}></span>
+              </div>
+              <span>点的样式</span>
+           </div>
+        </div>
+      )}
+      
+      <div className={styles.menuItem} onClick={onViewProperty}>
+        <Icon type="icon-nav-propertyView" className={styles.menuIcon} />
+        <span>查看属性</span>
+      </div>
+      
+      <div className={styles.menuItem} onClick={onInvertSelection}>
+        <Icon type="icon-rightclickmenu-invertSelection" className={styles.menuIcon} />
+        <span>反选</span>
+      </div>
+      
+      <div className={styles.menuItem} onClick={onFitToSelection}>
+        <Icon type="icon-rightclickmenu-fitToSelection" className={styles.menuIcon} />
+        <span>居中选中内容</span>
+      </div>
     </div>
   );
 };

@@ -11,6 +11,10 @@ import SpriteText from 'three-spritetext';
 export interface ThreeViewHandle {
   applyOverview: (type?: string) => void;
   applyNormal: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  fitView: () => void;
+  reheat: () => void;
 }
 
 interface Props {
@@ -33,7 +37,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
     const rect = el.getBoundingClientRect();
     const nodes = (data?.nodes || []).map((n: any) => ({ id: n.uuid, name: n.name, color: n.fill }));
     const links = (data?.lines || []).map((l: any) => ({ id: l.uuid, source: l.from, target: l.to, label: l.name }));
-    const Graph3D = new (ForceGraph3D as any)(el, { controlType: 'orbit' });
+    const Graph3D = (ForceGraph3D as any)({ controlType: 'orbit' })(el);
     Graph3D.width(rect.width).height(rect.height);
     Graph3D.nodeAutoColorBy('color');
     Graph3D.nodeLabel('name');
@@ -151,6 +155,28 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
         delete node.fx; delete node.fy; delete node.fz;
       });
       inst.graphData(gd);
+    },
+    zoomIn: () => {
+      const inst = instRef.current;
+      if (!inst) return;
+      const pos = inst.cameraPosition();
+      inst.cameraPosition({ x: pos.x * 0.8, y: pos.y * 0.8, z: pos.z * 0.8 }, undefined, 300);
+    },
+    zoomOut: () => {
+      const inst = instRef.current;
+      if (!inst) return;
+      const pos = inst.cameraPosition();
+      inst.cameraPosition({ x: pos.x * 1.25, y: pos.y * 1.25, z: pos.z * 1.25 }, undefined, 300);
+    },
+    fitView: () => {
+      const inst = instRef.current;
+      if (!inst) return;
+      inst.zoomToFit?.(300, 40);
+    },
+    reheat: () => {
+      const inst = instRef.current;
+      if (!inst) return;
+      inst.d3ReheatSimulation?.();
     }
   }), []);
   return null;
