@@ -8,9 +8,12 @@ interface Props {
     nodes: any[];
     lines: any[];
   };
+  onTagClick?: (tag: string) => void;
+  onEdgeClick?: (type: string) => void;
+  viewMode?: string;
 }
 
-const SchemaPanel: React.FC<Props> = ({ data }) => {
+const SchemaPanel: React.FC<Props> = ({ data, onTagClick, onEdgeClick, viewMode }) => {
   const [collapsed, setCollapsed] = useState(true);
   const [activeTab, setActiveTab] = useState('tag');
 
@@ -43,6 +46,10 @@ const SchemaPanel: React.FC<Props> = ({ data }) => {
     return Object.entries(groups).map(([name, info]) => ({ name, ...info }));
   }, [data.lines]);
 
+  if (viewMode === '3d') {
+    return null;
+  }
+
   return (
     <>
       <div 
@@ -73,7 +80,12 @@ const SchemaPanel: React.FC<Props> = ({ data }) => {
                   />
                   <div className={styles.itemList}>
                     {tagGroups.map((group) => (
-                      <div key={group.name} className={styles.schemaRow}>
+                      <div 
+                        key={group.name} 
+                        className={styles.schemaRow}
+                        onClick={() => onTagClick?.(group.name)}
+                        style={{ cursor: 'pointer' }}
+                      >
                         <div className={styles.schemaItemSum}>
                           <div className={styles.schemaInfo}>
                             <div className={styles.schemaInfoLeft}>
@@ -112,7 +124,12 @@ const SchemaPanel: React.FC<Props> = ({ data }) => {
                   />
                   <div className={styles.itemList}>
                     {edgeGroups.map((group) => (
-                      <div key={group.name} className={styles.schemaRow}>
+                      <div 
+                        key={group.name} 
+                        className={styles.schemaRow}
+                        onClick={() => onEdgeClick?.(group.name)}
+                        style={{ cursor: 'pointer' }}
+                      >
                         <div className={styles.schemaItemSum}>
                           <div className={styles.schemaInfo}>
                             <div className={styles.edgeContent}>

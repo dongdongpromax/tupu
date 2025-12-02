@@ -354,6 +354,8 @@ const SearchPage: React.FC = () => {
     canRedo: false,
   });
 
+  const [particlesEnabled, setParticlesEnabled] = useState(false);
+
   const handleSelectionChange = useCallback(() => {
     if (sketchViewRef.current) {
       setSelectionStatus(sketchViewRef.current.getSelectionStatus());
@@ -386,6 +388,11 @@ const SearchPage: React.FC = () => {
       threeViewRef.current?.reheat();
     }
   }, [viewMode]);
+
+  const handleToggleParticles = useCallback((enable: boolean) => {
+    setParticlesEnabled(enable);
+    sketchViewRef.current?.toggleParticles(enable);
+  }, []);
 
   const handleGetThumbnail = useCallback(async () => {
     if (viewMode === '2d' && sketchViewRef.current) {
@@ -461,6 +468,8 @@ const SearchPage: React.FC = () => {
           onSearch={handleSearch}
           onSnapshot={handleSnapshot}
           onExport={handleExport}
+          onToggleParticles={handleToggleParticles}
+          particlesEnabled={particlesEnabled}
           hasSelection={selectionStatus.hasSelection}
           hasMultiSelection={selectionStatus.hasMultiSelection}
           canUndo={selectionStatus.canUndo}
@@ -604,6 +613,7 @@ const SearchPage: React.FC = () => {
 
         <CanvasToolbar
           layout={layout}
+          viewMode={viewMode}
           onLayoutChange={(val) => {
             setLayout(val);
             if (viewMode === '3d') {
@@ -619,7 +629,12 @@ const SearchPage: React.FC = () => {
           onGetThumbnail={handleGetThumbnail}
         />
 
-        <SchemaPanel data={sketchModel.editor?.schema?.getData?.() || ({ nodes: [], lines: [] } as any)} />
+        <SchemaPanel 
+          data={sketchModel.editor?.schema?.getData?.() || ({ nodes: [], lines: [] } as any)} 
+          onTagClick={(tag) => sketchViewRef.current?.selectByTag(tag)}
+          onEdgeClick={(type) => sketchViewRef.current?.selectByEdgeType(type)}
+          viewMode={viewMode}
+        />
       </div>
     </div>
   );

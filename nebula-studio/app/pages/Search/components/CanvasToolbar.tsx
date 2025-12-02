@@ -11,6 +11,7 @@ interface Props {
   onFitView: () => void;
   onFullscreen: () => void;
   onGetThumbnail: () => Promise<string>;
+  viewMode?: string;
 }
 
 const layouts = [
@@ -31,9 +32,14 @@ const CanvasToolbar: React.FC<Props> = ({
   onFitView,
   onFullscreen,
   onGetThumbnail,
+  viewMode,
 }) => {
   const [thumbnailUrl, setThumbnailUrl] = useState<string>('');
   const [loading, setLoading] = useState(false);
+
+  if (viewMode === '3d') {
+    return null;
+  }
 
   const handleThumbnailVisibleChange = async (visible: boolean) => {
     if (visible) {

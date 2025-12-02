@@ -35,6 +35,9 @@ export interface SketchViewHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   getSelectionStatus: () => { hasSelection: boolean; hasMultiSelection: boolean; selectedNodes: number; selectedEdges: number; canUndo: boolean; canRedo: boolean };
+  toggleParticles: (enable: boolean) => void;
+  selectByTag: (tag: string) => void;
+  selectByEdgeType: (type: string) => void;
 }
 
 interface Props {
@@ -57,6 +60,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
     const reinitTimerRef = useRef<number | null>(null);
     const historyRef = useRef<any[]>([]);
     const redoStackRef = useRef<any[]>([]);
+    const showParticlesRef = useRef(false);
 
     const pushHistory = useCallback(() => {
       const gv = gvRef.current;
@@ -971,6 +975,69 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       [onSelectionChange],
     );
 
+    const selectByTag = useCallback(
+      (tag: string) => {
+        const gv = gvRef.current;
+        if (!gv) return;
+        const { nodes } = gv.graphData();
+        let found = false;
+        console.log('Selecting by tag:', tag);
+        nodes.forEach((n: any) => {
+          // Debugging: log node structure to confirm where tag information is stored
+          // console.log('Node check:', n); 
+          // Check properties if tag not in label/name
+          // Prioritize label/name as type is often 'Tag'
+          const nodeTag = n.label || n.name || n.tag || 'default';
+          // If tag is stored in properties
+          const propertyTag = n.properties?.tag || n.properties?.label; 
+          
+          if (nodeTag === tag || propertyTag === tag) {
+            n.showSelected = true;
+            found = true;
+          }
+        });
+        if (found) {
+          console.log('Found nodes for tag:', tag);
+          gv.nodeColor(gv.nodeColor());
+          onSelectionChange?.();
+        } else {
+          console.log('No nodes found for tag:', tag);
+        }
+      },
+      [onSelectionChange],
+    );
+
+    const selectByEdgeType = useCallback(
+      (type: string) => {
+        const gv = gvRef.current;
+        if (!gv) return;
+        const { links } = gv.graphData();
+        let found = false;
+        console.log('Selecting by edge type:', type);
+        links.forEach((l: any) => {
+           // Debugging: log link structure
+           // console.log('Link check:', l);
+           // Prioritize label/name over type because type is often hardcoded to 'Edge' in mapping
+           const edgeType = l.label || l.name || l.type || 'default';
+           if (edgeType === type) {
+             l.showSelected = true;
+             found = true;
+           }
+        });
+        if (found) {
+          console.log('Found edges for type:', type);
+          gv.linkColor(gv.linkColor())
+            .linkWidth(gv.linkWidth())
+            .linkDirectionalParticles(gv.linkDirectionalParticles())
+            .linkDirectionalParticleSpeed(gv.linkDirectionalParticleSpeed());
+          onSelectionChange?.();
+        } else {
+          console.log('No edges found for type:', type);
+        }
+      },
+      [onSelectionChange],
+    );
+
     const snapshot = useCallback((name: string, remark: string) => {
       try {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -1107,6 +1174,17 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         zoomOut,
         getSelectionStatus,
         getThumbnail,
+        toggleParticles: (enable: boolean) => {
+          showParticlesRef.current = enable;
+          const gv = gvRef.current;
+          if (gv) {
+             // Trigger re-evaluation of link properties by passing a new function reference or just re-setting
+             gv.linkDirectionalParticles(gv.linkDirectionalParticles())
+               .linkDirectionalParticleSpeed(gv.linkDirectionalParticleSpeed());
+          }
+        },
+        selectByTag,
+        selectByEdgeType,
       }),
       [
         applyOverview,
@@ -1135,6 +1213,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         zoomOut,
         getSelectionStatus,
         getThumbnail,
+        selectByTag,
+        selectByEdgeType,
       ],
     );
     useEffect(() => {
@@ -1183,19 +1263,64 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             .linkWidth((link: any) => link.showSelected ? 3 : 1.5)
             .linkDirectionalArrowLength(3.5)
             .linkDirectionalArrowRelPos(1)
+            .linkDirectionalParticles((link: any) => (showParticlesRef.current && link.showSelected ? 4 : 0))
+            .linkDirectionalParticleSpeed((link: any) => (showParticlesRef.current && link.showSelected ? 0.005 : 0))
+            .linkDirectionalParticleWidth(4)
             .onNodeClick((node: any, event: any) => {
               if (event.ctrlKey || event.altKey || event.metaKey) {
                 node.showSelected = !node.showSelected;
-                gv.nodeColor(gv.nodeColor()); // trigger update
-                onSelectionChange?.();
+              } else {
+                const { nodes, links } = gv.graphData();
+                nodes.forEach((n: any) => (n.showSelected = false));
+                links.forEach((l: any) => (l.showSelected = false));
+                node.showSelected = true;
               }
+              gv.nodeColor(gv.nodeColor()); // trigger update
+              gv.linkColor(gv.linkColor())
+                .linkWidth(gv.linkWidth())
+                .linkDirectionalParticles(gv.linkDirectionalParticles())
+                .linkDirectionalParticleSpeed(gv.linkDirectionalParticleSpeed());
+              onSelectionChange?.();
             })
             .onLinkClick((link: any, event: any) => {
               if (event.ctrlKey || event.altKey || event.metaKey) {
                 link.showSelected = !link.showSelected;
-                // trigger update for link style
+              } else {
+                const { nodes, links } = gv.graphData();
+                nodes.forEach((n: any) => (n.showSelected = false));
+                links.forEach((l: any) => (l.showSelected = false));
+                link.showSelected = true;
+              }
+              // trigger update for link style
+              gv.nodeColor(gv.nodeColor());
+              gv.linkColor(gv.linkColor())
+                .linkWidth(gv.linkWidth())
+                .linkDirectionalParticles(gv.linkDirectionalParticles())
+                .linkDirectionalParticleSpeed(gv.linkDirectionalParticleSpeed());
+              onSelectionChange?.();
+            })
+            .onBackgroundClick(() => {
+              const { nodes, links } = gv.graphData();
+              let changed = false;
+              nodes.forEach((n: any) => {
+                if (n.showSelected) {
+                  n.showSelected = false;
+                  changed = true;
+                }
+              });
+              links.forEach((l: any) => {
+                if (l.showSelected) {
+                  l.showSelected = false;
+                  changed = true;
+                }
+              });
+
+              if (changed) {
+                gv.nodeColor(gv.nodeColor());
                 gv.linkColor(gv.linkColor())
-                  .linkWidth(gv.linkWidth());
+                  .linkWidth(gv.linkWidth())
+                  .linkDirectionalParticles(gv.linkDirectionalParticles())
+                  .linkDirectionalParticleSpeed(gv.linkDirectionalParticleSpeed());
                 onSelectionChange?.();
               }
             })

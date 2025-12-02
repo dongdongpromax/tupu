@@ -28,6 +28,8 @@ const SearchToolbar: React.FC<{
   onSearch: (value: string) => void;
   onSnapshot: (name: string, remark: string) => void;
   onExport: (type: 'csv' | 'png') => void;
+  onToggleParticles: (enable: boolean) => void;
+  particlesEnabled: boolean;
   hasSelection: boolean;
   hasMultiSelection: boolean;
   canUndo: boolean;
@@ -55,6 +57,8 @@ const SearchToolbar: React.FC<{
   onSearch,
   onSnapshot,
   onExport,
+  onToggleParticles,
+  particlesEnabled,
   hasSelection,
   hasMultiSelection,
   canUndo,
@@ -179,6 +183,15 @@ const SearchToolbar: React.FC<{
                   </Tooltip>
                   <Tooltip title="取消边聚合">
                     <Button icon={<Icon type="icon-topbar-cancelAutoEdgeClustering" />} onClick={onCancelEdgeClustering} />
+                  </Tooltip>
+                </Space.Compact>
+                <Space.Compact>
+                  <Tooltip title="显示选中边流向特效">
+                    <Button 
+                      type={particlesEnabled ? 'primary' : 'default'} 
+                      icon={<Icon type="icon-nav-findPath" />} 
+                      onClick={() => onToggleParticles(!particlesEnabled)} 
+                    />
                   </Tooltip>
                 </Space.Compact>
               </div>
