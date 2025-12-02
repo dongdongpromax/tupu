@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Segmented, Tooltip, App, Input, Select, Popover, InputNumber, Checkbox, Space } from 'antd';
+import { Button, Segmented, Tooltip, App, Input, Popover, InputNumber, Checkbox, Space, Divider } from 'antd';
 import Icon from '@app/components/Icon';
 import styles from '../index.module.less';
 
@@ -67,90 +67,6 @@ const SearchToolbar: React.FC<{
   const [snapshotParams, setSnapshotParams] = useState({ name: '', remark: '' });
   const [searchValue, setSearchValue] = useState('');
 
-  if (viewMode === '3d') {
-    return (
-      <div className={styles.header}>
-        <div className={styles.toolBar} style={{ flexShrink: 0 }}>
-          <div className={styles.toolGroup}>
-            <span className={styles.toolLabel}>{intl.get('search.mode')}</span>
-            <Segmented
-              className={styles['search-header']}
-              options={[
-                { label: '2D', value: '2D' },
-                { label: '3D', value: '3D' },
-              ]}
-              onChange={onViewChange}
-              value="3D"
-            />
-          </div>
-          <div className={styles.groupDivider} />
-        </div>
-
-        <div className={`${styles.toolBar} ${styles.toolGroupsScrollable}`}>
-           <div className={styles.toolGroup}>
-              <span className={styles.toolLabel}>{intl.get('search.overview')}</span>
-              <Popover
-                  placement="bottom"
-                  content={
-                    <div className={styles.layoutList}>
-                       <div className={styles.layoutItem} onClick={onOverview}>BirdView</div>
-                    </div>
-                  }
-              >
-                 <Button className={styles.birdViewBtn}>
-                    <Icon type="icon-topbar-BirdView" />
-                    <Icon type="icon-list-down" style={{ fontSize: 10, marginLeft: 4 }} />
-                 </Button>
-              </Popover>
-           </div>
-           <div className={styles.groupDivider} />
-           
-           <div className={styles.toolGroup}>
-             <span className={styles.toolLabel}>画质</span>
-             <Select 
-               size="small"
-               defaultValue="normal"
-               style={{ width: 80 }}
-               options={[
-                 { label: '普通', value: 'normal' },
-                 { label: '高清', value: 'high' }
-               ]}
-               onChange={(val) => {
-                 message.info(`Switched to ${val} quality`);
-               }}
-             />
-           </div>
-           
-           <Button type="link" onClick={onReheat} style={{ color: '#2f3a4a' }}>
-             重新受力
-           </Button>
-           
-           <Tooltip title="View 3D Info">
-             <Button type="text" onClick={() => message.info('View 3D Info')}>
-               <Icon type="icon-image-icon12" style={{ fontSize: 18 }} />
-             </Button>
-           </Tooltip>
-        </div>
-        
-        <div className={`${styles.toolBar} ${styles.toolRight}`}>
-          <div className={styles.btnsOperation}>
-            <Input 
-              prefix={<Icon type="icon-canvas-search" />} 
-              placeholder="请输入VID或节点属性值查询"
-              className={styles.canvasSearchInput}
-              style={{ width: 220 }}
-            />
-            <Tooltip title={intl.get('search.export')}>
-              <Button>
-                <Icon type={'icon-console-export'} />
-              </Button>
-            </Tooltip>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const renderNStepContent = () => (
     <div style={{ padding: 8, width: 200 }}>
       <Space direction="vertical" style={{ width: '100%' }}>
@@ -216,168 +132,156 @@ const SearchToolbar: React.FC<{
 
   return (
     <div className={styles.header}>
-      {/* Fixed View Mode Section */}
-      <div className={styles.toolBar} style={{ flexShrink: 0 }}>
-        <div className={styles.toolGroup}>
-          <span className={styles.toolLabel}>{intl.get('search.mode')}</span>
-          <Segmented
-            className={styles['search-header']}
-            options={[
-              { label: '2D', value: '2D' },
-              { label: '3D', value: '3D' },
-            ]}
-            onChange={onViewChange}
-            value={viewMode === '3d' ? '3D' : '2D'}
-          />
-        </div>
-        <div className={styles.groupDivider} />
+      <div className={styles.toolGroupsScrollable} style={{ display: 'flex', alignItems: 'center', overflowX: 'auto' }}>
+        <Space split={<Divider type="vertical" style={{ height: 24 }} />}>
+          {/* Mode Selection */}
+          <div className={styles.toolGroup}>
+            <span className={styles.toolLabel}>{intl.get('search.mode')}</span>
+            <Segmented
+              options={[
+                { label: '2D', value: '2D' },
+                { label: '3D', value: '3D' },
+              ]}
+              onChange={(val) => onViewChange(val === '2D' ? '2d' : '3d')}
+              value={viewMode === '3d' ? '3D' : '2D'}
+            />
+          </div>
+
+          {/* Layout & View Controls */}
+          <div className={styles.toolGroup}>
+            <span className={styles.toolLabel}>{intl.get('search.overview')}</span>
+            <Tooltip title="全局概览 (Fit View)">
+              <Button icon={<Icon type="icon-topbar-BirdView" />} onClick={onOverview} disabled={viewMode === '2d'} />
+            </Tooltip>
+            {viewMode === '3d' && (
+              <Button type="link" onClick={onReheat} style={{ color: '#2f3a4a', padding: 0 }}>
+                重新受力
+              </Button>
+            )}
+          </div>
+
+          {viewMode !== '3d' && (
+            <>
+              {/* Graph Styling (Auto Size, Edge Clustering) */}
+              <div className={styles.toolGroup}>
+                <span className={styles.toolLabel}>{intl.get('search.auto')}</span>
+                <Space.Compact>
+                  <Tooltip title="根据出入度权重动态调整点大小">
+                    <Button icon={<Icon type="icon-topbar-autoSize" />} onClick={onSetNodeSizeByWeight} />
+                  </Tooltip>
+                  <Tooltip title="重置点的大小">
+                    <Button icon={<Icon type="icon-topbar-resetSize" />} onClick={onResetNodeSize} />
+                  </Tooltip>
+                </Space.Compact>
+                <Space.Compact>
+                  <Tooltip title="边聚合">
+                    <Button icon={<Icon type="icon-topbar-autoEdgeClustering" />} onClick={onEdgeClustering} />
+                  </Tooltip>
+                  <Tooltip title="取消边聚合">
+                    <Button icon={<Icon type="icon-topbar-cancelAutoEdgeClustering" />} onClick={onCancelEdgeClustering} />
+                  </Tooltip>
+                </Space.Compact>
+              </div>
+
+              {/* Graph Analysis */}
+              <div className={styles.toolGroup}>
+                <span className={styles.toolLabel}>{intl.get('search.monitor')}</span>
+                <Space.Compact>
+                  <Tooltip title="孤立点">
+                    <Button icon={<Icon type="icon-topbar-isolatedVertex" />} onClick={onIsolatedVertex} />
+                  </Tooltip>
+                  <Tooltip title="悬边">
+                    <Button icon={<Icon type="icon-topbar-hangEdge" />} onClick={onHangEdge} />
+                  </Tooltip>
+                  <Tooltip title="环检测">
+                    <Button icon={<Icon type="icon-topbar-circle" />} onClick={onCycleDetection} />
+                  </Tooltip>
+                  <Popover
+                    content={renderNStepContent()}
+                    title="N步节点检测"
+                    trigger="click"
+                    open={nStepOpen}
+                    onOpenChange={setNStepOpen}
+                  >
+                    <Tooltip title="N步节点检测">
+                      <Button disabled={!hasSelection} icon={<Icon type="icon-topbar-relations" />} />
+                    </Tooltip>
+                  </Popover>
+                </Space.Compact>
+              </div>
+
+              {/* Aggregation (Selection Based) */}
+              <div className={styles.toolGroup}>
+                <span className={styles.toolLabel}>{intl.get('search.aggregation')}</span>
+                <Space.Compact>
+                  <Tooltip title="选择性边聚合">
+                    <Button disabled={!hasMultiSelection} onClick={onEdgeClusteringSelected} icon={<Icon type="icon-topbar-edgeClustering" />} />
+                  </Tooltip>
+                  <Tooltip title="节点取消边聚合">
+                    <Button disabled={!hasSelection} onClick={onCancelEdgeClusteringSelected} icon={<Icon type="icon-topbar-cancelEdgeClustering" />} />
+                  </Tooltip>
+                </Space.Compact>
+              </div>
+
+              {/* Editing (Hide/Undo/Redo) */}
+              <div className={styles.toolGroup}>
+                <span className={styles.toolLabel}>{intl.get('search.edit')}</span>
+                <Space.Compact>
+                  <Tooltip title="隐藏">
+                    <Button disabled={!hasSelection} onClick={onHideSelected} icon={<Icon type="icon-nav-miss" />} />
+                  </Tooltip>
+                  <Tooltip title="隐藏其他">
+                    <Button disabled={!hasSelection} onClick={onHideOthers} icon={<Icon type="icon-nav-missReverse" />} />
+                  </Tooltip>
+                </Space.Compact>
+                <Space.Compact>
+                  <Tooltip title="撤回">
+                    <Button disabled={!canUndo} onClick={onUndo} icon={<Icon type="icon-nav-Revoke" />} />
+                  </Tooltip>
+                  <Tooltip title="重做">
+                    <Button disabled={!canRedo} onClick={onRedo} icon={<Icon type="icon-nav-Redo" />} />
+                  </Tooltip>
+                </Space.Compact>
+              </div>
+            </>
+          )}
+        </Space>
       </div>
 
-      {/* Scrollable Tools Section */}
-      <div className={`${styles.toolBar} ${styles.toolGroupsScrollable}`}>
-        <div className={styles.toolGroup}>
-          <span className={styles.toolLabel}>{intl.get('search.overview')}</span>
-          <Tooltip title={intl.get('search.overview')}>
-            <Button disabled>
-              <Icon type={'icon-topbar-BirdView'} />
-            </Button>
-          </Tooltip>
-        </div>
-        <div className={styles.groupDivider} />
-
-        <div className={styles.toolGroup}>
-          <span className={styles.toolLabel}>{intl.get('search.auto')}</span>
-          <Tooltip title="根据出入度权重动态调整点大小">
-            <Button onClick={onSetNodeSizeByWeight}>
-              <Icon type={'icon-topbar-autoSize'} />
-            </Button>
-          </Tooltip>
-          <Tooltip title="重置点的大小">
-            <Button onClick={onResetNodeSize}>
-              <Icon type={'icon-topbar-resetSize'} />
-            </Button>
-          </Tooltip>
-          <Tooltip title="边聚合">
-            <Button onClick={onEdgeClustering}>
-              <Icon type={'icon-topbar-autoEdgeClustering'} />
-            </Button>
-          </Tooltip>
-          <Tooltip title="取消边聚合">
-            <Button onClick={onCancelEdgeClustering}>
-              <Icon type={'icon-topbar-cancelAutoEdgeClustering'} />
-            </Button>
-          </Tooltip>
-        </div>
-        <div className={styles.groupDivider} />
-
-        <div className={styles.toolGroup}>
-          <span className={styles.toolLabel}>{intl.get('search.monitor')}</span>
-          <Tooltip title="孤立点">
-            <Button onClick={onIsolatedVertex}>
-              <Icon type={'icon-topbar-isolatedVertex'} />
-            </Button>
-          </Tooltip>
-          <Tooltip title="悬边">
-            <Button onClick={onHangEdge}>
-              <Icon type={'icon-topbar-hangEdge'} />
-            </Button>
-          </Tooltip>
-          <Tooltip title="环检测">
-            <Button onClick={onCycleDetection}>
-              <Icon type={'icon-topbar-circle'} />
-            </Button>
-          </Tooltip>
+      {/* Right Side Tools */}
+      <div className={styles.toolRight}>
+        <Space>
+          <Input 
+            prefix={<Icon type="icon-canvas-search" />} 
+            placeholder="请输入VID或节点属性值查询"
+            style={{ width: 200 }}
+            value={searchValue}
+            onChange={e => setSearchValue(e.target.value)}
+            onPressEnter={() => onSearch(searchValue)}
+          />
           <Popover
-            content={renderNStepContent()}
-            title="N步节点检测"
+            content={renderSnapshotContent()}
+            title="快照"
             trigger="click"
-            open={nStepOpen}
-            onOpenChange={setNStepOpen}
+            open={snapshotOpen}
+            onOpenChange={setSnapshotOpen}
           >
-            <Tooltip title="N步节点检测">
-              <Button disabled={!hasSelection}>
-                <Icon type={'icon-topbar-relations'} />
-              </Button>
+            <Tooltip title="快照">
+              <Button icon={<Icon type="icon-graph-snapshot" />} />
             </Tooltip>
           </Popover>
-        </div>
-        <div className={styles.groupDivider} />
-
-        <div className={styles.toolGroup}>
-          <span className={styles.toolLabel}>{intl.get('search.aggregation')}</span>
-          <Tooltip title="选择性边聚合">
-            <Button disabled={!hasMultiSelection} onClick={onEdgeClusteringSelected}>
-              <Icon type={'icon-topbar-edgeClustering'} />
-            </Button>
-          </Tooltip>
-          <Tooltip title="节点取消边聚合">
-            <Button disabled={!hasSelection} onClick={onCancelEdgeClusteringSelected}>
-              <Icon type={'icon-topbar-cancelEdgeClustering'} />
-            </Button>
-          </Tooltip>
-        </div>
-        <div className={styles.groupDivider} />
-
-        <div className={styles.toolGroup}>
-          <span className={styles.toolLabel}>{intl.get('search.edit')}</span>
-          <Tooltip title="隐藏">
-            <Button disabled={!hasSelection} onClick={onHideSelected}>
-              <Icon type={'icon-nav-miss'} />
-            </Button>
-          </Tooltip>
-          <Tooltip title="隐藏其他">
-            <Button disabled={!hasSelection} onClick={onHideOthers}>
-              <Icon type={'icon-nav-missReverse'} />
-            </Button>
-          </Tooltip>
-          <Tooltip title="撤回">
-            <Button disabled={!canUndo} onClick={onUndo}>
-              <Icon type={'icon-nav-Revoke'} />
-            </Button>
-          </Tooltip>
-          <Tooltip title="重做">
-            <Button disabled={!canRedo} onClick={onRedo}>
-              <Icon type={'icon-nav-Redo'} />
-            </Button>
-          </Tooltip>
-        </div>
-      </div>
-
-      <div className={`${styles.toolBar} ${styles.toolRight}`}>
-        <Input 
-          prefix={<Icon type="icon-canvas-search" />} 
-          placeholder="请输入VID或节点属性值查询"
-          style={{ width: 200 }}
-          value={searchValue}
-          onChange={e => setSearchValue(e.target.value)}
-          onPressEnter={() => onSearch(searchValue)}
-        />
-        <Popover
-          content={renderSnapshotContent()}
-          title="快照"
-          trigger="click"
-          open={snapshotOpen}
-          onOpenChange={setSnapshotOpen}
-        >
-          <Tooltip title="快照">
-            <Button>
-              <Icon type={'icon-graph-snapshot'} />
-            </Button>
-          </Tooltip>
-        </Popover>
-        <Popover
-          content={
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <Button type="text" onClick={() => onExport('csv')}>导出CSV</Button>
-              <Button type="text" onClick={() => onExport('png')}>导出PNG</Button>
-            </div>
-          }
-          trigger="hover"
-        >
-          <Button>
-            <Icon type={'icon-console-export'} />
-          </Button>
-        </Popover>
+          <Popover
+            content={
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                <Button type="text" onClick={() => onExport('csv')}>导出CSV</Button>
+                <Button type="text" onClick={() => onExport('png')}>导出PNG</Button>
+              </div>
+            }
+            trigger="hover"
+          >
+            <Button icon={<Icon type="icon-console-export" />} />
+          </Popover>
+        </Space>
       </div>
     </div>
   );

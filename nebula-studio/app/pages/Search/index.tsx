@@ -348,6 +348,8 @@ const SearchPage: React.FC = () => {
   const [selectionStatus, setSelectionStatus] = useState({
     hasSelection: false,
     hasMultiSelection: false,
+    selectedNodes: 0,
+    selectedEdges: 0,
     canUndo: false,
     canRedo: false,
   });
@@ -373,7 +375,10 @@ const SearchPage: React.FC = () => {
   const handleUndo = useCallback(() => sketchViewRef.current?.undo(), []);
   const handleRedo = useCallback(() => sketchViewRef.current?.redo(), []);
   const handleSearch = useCallback((val: string) => sketchViewRef.current?.search(val), []);
-  const handleSnapshot = useCallback((name: string, remark: string) => sketchViewRef.current?.snapshot(name, remark), []);
+  const handleSnapshot = useCallback(
+    (name: string, remark: string) => sketchViewRef.current?.snapshot(name, remark),
+    [],
+  );
   const handleExport = useCallback((type: 'csv' | 'png') => sketchViewRef.current?.exportData(type), []);
 
   const handleReheat = useCallback(() => {
@@ -391,11 +396,7 @@ const SearchPage: React.FC = () => {
 
   return (
     <div className={styles.searchPage}>
-      <OperationSidebar
-        operations={operations}
-        onClick={(t) => setHoverType(t)}
-        disabled={viewMode === '3d'}
-      />
+      <OperationSidebar operations={operations} onClick={(t) => setHoverType(t)} disabled={viewMode === '3d'} />
 
       {hoverType && (
         <HoverPanel
@@ -468,6 +469,7 @@ const SearchPage: React.FC = () => {
 
         <GraphCanvas
           viewMode={viewMode}
+          selectionStatus={selectionStatus}
           editorRef={editorRef}
           overlayRef={overlayRef}
           threeRef={threeRef}
@@ -543,8 +545,12 @@ const SearchPage: React.FC = () => {
                 <div>
                   {t ? (
                     <>
-                      <div>{intl.get('common.type')}: {t?.type}</div>
-                      <div>{intl.get('common.name')}: {displayName}</div>
+                      <div>
+                        {intl.get('common.type')}: {t?.type}
+                      </div>
+                      <div>
+                        {intl.get('common.name')}: {displayName}
+                      </div>
                     </>
                   ) : (
                     <>
@@ -562,22 +568,20 @@ const SearchPage: React.FC = () => {
             setMenu({ visible: false, x: 0, y: 0 });
           }}
           onFitToSelection={() => {
-             sketchViewRef.current?.applyOverview?.();
-             setMenu({ visible: false, x: 0, y: 0 });
+            sketchViewRef.current?.applyOverview?.();
+            setMenu({ visible: false, x: 0, y: 0 });
           }}
         />
-        <div style={{ display: viewMode === '2d' ? 'block' : 'none', width: '100%', height: '100%', position: 'absolute', top: 0, left: 0 }}>
-          <SketchView
-            ref={sketchViewRef}
-            editorRef={editorRef}
-            overlayRef={overlayRef}
-            sketchModel={sketchModel}
-            onEmptyData={loadFakeGraph}
-            onContextMenu={(x, y, target) => setMenu({ visible: true, x, y, target })}
-            dataVersion={dataVersion}
-            onSelectionChange={handleSelectionChange}
-          />
-        </div>
+        <SketchView
+          ref={sketchViewRef}
+          editorRef={editorRef}
+          overlayRef={overlayRef}
+          sketchModel={sketchModel}
+          onEmptyData={loadFakeGraph}
+          onContextMenu={(x, y, target) => setMenu({ visible: true, x, y, target })}
+          dataVersion={dataVersion}
+          onSelectionChange={handleSelectionChange}
+        />
         <ThreeView
           ref={threeViewRef}
           threeRef={threeRef}
@@ -597,7 +601,7 @@ const SearchPage: React.FC = () => {
             });
           }}
         />
-        
+
         <CanvasToolbar
           layout={layout}
           onLayoutChange={(val) => {
@@ -615,9 +619,7 @@ const SearchPage: React.FC = () => {
           onGetThumbnail={handleGetThumbnail}
         />
 
-        <SchemaPanel
-          data={sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] } as any}
-        />
+        <SchemaPanel data={sketchModel.editor?.schema?.getData?.() || ({ nodes: [], lines: [] } as any)} />
       </div>
     </div>
   );

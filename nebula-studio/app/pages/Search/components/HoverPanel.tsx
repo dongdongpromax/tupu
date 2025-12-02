@@ -24,7 +24,11 @@ const HoverPanel: React.FC<{
   tagGroups: { category: string[]; level1: string[]; level2: string[] }[];
   setTagGroups: (updater: any) => void;
   buildAllOptions: (opts: { value: string; label: string }[]) => { value: string; label: string }[];
-  handleMultiSelectChange: (path: (string | number)[], allOpts: { value: string; label: string }[], values: string[]) => void;
+  handleMultiSelectChange: (
+    path: (string | number)[],
+    allOpts: { value: string; label: string }[],
+    values: string[],
+  ) => void;
   removeTagGroup: (idx: number) => void;
   sketchModel: any;
   filterRules: { enabled: boolean }[];
@@ -48,7 +52,7 @@ const HoverPanel: React.FC<{
   setFilterRules,
 }) => {
   return (
-    <div className={styles.hoverPanel} onMouseLeave={onCancel}>
+    <div className={styles.hoverPanel} style={{ pointerEvents: 'auto' }}>
       <div className={styles.hoverPanelTitle}>{currentLabel}</div>
       {hoverType === 'nodeSearch' ? (
         <>
@@ -84,7 +88,12 @@ const HoverPanel: React.FC<{
       ) : hoverType === 'nodeFilter' ? (
         <>
           <div className={styles.hoverPanelBody}>
-            <NodeFilterPanel form={form} filterRules={filterRules} setFilterRules={setFilterRules} sketchModel={sketchModel} />
+            <NodeFilterPanel
+              form={form}
+              filterRules={filterRules}
+              setFilterRules={setFilterRules}
+              sketchModel={sketchModel}
+            />
           </div>
           <div className={styles.hoverPanelFooter}>
             <Button onClick={onCancel}>取消</Button>
@@ -162,26 +171,44 @@ const HoverPanel: React.FC<{
           </div>
         </>
       ) : (
-        <Form layout="vertical">
-          <Form.Item name="keyword" label={intl.get('common.keyword')}>
-            <Input placeholder={intl.get('common.keyword')} />
-          </Form.Item>
-          <Form.Item name="limit" label="Limit" initialValue={10}>
-            <InputNumber min={1} max={100} style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item name="depth" label="Depth" initialValue={2}>
-            <InputNumber min={1} max={5} style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item name="source" label="Source VID">
-            <Input placeholder="Enter source vid" />
-          </Form.Item>
-          <Form.Item name="target" label="Target VID">
-            <Input placeholder="Enter target vid" />
-          </Form.Item>
-          <Form.Item name="weight" label="Weight">
-            <InputNumber min={0} max={1000} style={{ width: '100%' }} />
-          </Form.Item>
-        </Form>
+        <>
+          <div className={styles.hoverPanelBody}>
+            <Form layout="vertical" form={form}>
+              <Form.Item name="keyword" label={intl.get('common.keyword')}>
+                <Input placeholder={intl.get('common.keyword')} />
+              </Form.Item>
+              <Form.Item name="limit" label="Limit" initialValue={10}>
+                <InputNumber min={1} max={100} style={{ width: '100%' }} />
+              </Form.Item>
+              <Form.Item name="depth" label="Depth" initialValue={2}>
+                <InputNumber min={1} max={5} style={{ width: '100%' }} />
+              </Form.Item>
+              <Form.Item name="source" label="Source VID">
+                <Input placeholder="Enter source vid" />
+              </Form.Item>
+              <Form.Item name="target" label="Target VID">
+                <Input placeholder="Enter target vid" />
+              </Form.Item>
+              <Form.Item name="weight" label="Weight">
+                <InputNumber min={0} max={1000} style={{ width: '100%' }} />
+              </Form.Item>
+            </Form>
+          </div>
+          <div className={styles.hoverPanelFooter}>
+            <Button onClick={onCancel}>取消</Button>
+            <Button
+              type="primary"
+              onClick={() => {
+                form
+                  .validateFields()
+                  .then((values: Record<string, any>) => onSave(hoverType, values))
+                  .catch(() => {});
+              }}
+            >
+              确定
+            </Button>
+          </div>
+        </>
       )}
     </div>
   );

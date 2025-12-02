@@ -34,7 +34,7 @@ export interface SketchViewHandle {
   getThumbnail: () => Promise<string>;
   zoomIn: () => void;
   zoomOut: () => void;
-  getSelectionStatus: () => { hasSelection: boolean; hasMultiSelection: boolean; canUndo: boolean; canRedo: boolean };
+  getSelectionStatus: () => { hasSelection: boolean; hasMultiSelection: boolean; selectedNodes: number; selectedEdges: number; canUndo: boolean; canRedo: boolean };
 }
 
 interface Props {
@@ -1064,12 +1064,15 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
   const getSelectionStatus = useCallback(() => {
       const gv = gvRef.current;
-      if (!gv) return { hasSelection: false, hasMultiSelection: false, canUndo: false, canRedo: false };
-      const { nodes } = gv.graphData();
-      const selected = nodes.filter((n: any) => n.showSelected);
+      if (!gv) return { hasSelection: false, hasMultiSelection: false, selectedNodes: 0, selectedEdges: 0, canUndo: false, canRedo: false };
+      const { nodes, links } = gv.graphData();
+      const selectedNodes = nodes.filter((n: any) => n.showSelected);
+      const selectedEdges = links.filter((l: any) => l.showSelected);
       return {
-        hasSelection: selected.length > 0,
-        hasMultiSelection: selected.length > 1,
+        hasSelection: selectedNodes.length > 0 || selectedEdges.length > 0,
+        hasMultiSelection: selectedNodes.length + selectedEdges.length > 1,
+        selectedNodes: selectedNodes.length,
+        selectedEdges: selectedEdges.length,
         canUndo: historyRef.current.length > 0,
         canRedo: redoStackRef.current.length > 0,
       };
@@ -1138,38 +1141,78 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       let canceled = false;
       const initGraphVis = async (overlay: HTMLDivElement) => {
         gvContainerRef.current = overlay;
+        // Prevent default context menu globally on the container
+        overlay.addEventListener('contextmenu', (e) => e.preventDefault());
         try {
           const gv = ForceGraph()(overlay)
             .width(overlay.offsetWidth)
             .height(overlay.offsetHeight)
             .backgroundColor('#fff')
             .nodeId('id')
-            .nodeLabel('name')
+            .nodeLabel((node: any) => {
+              const props = node.properties || {};
+              const propStr = Object.entries(props)
+                .map(([k, v]) => `<div><span style="color:#aaa">${k}:</span> ${v}</div>`)
+                .join('');
+              return `
+                <div style="padding:8px; background:rgba(0,0,0,0.75); color:#fff; border-radius:4px; font-size:12px; pointer-events:none;">
+                  <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #555; padding-bottom:4px;">${node.name || node.label || node.id}</div>
+                  <div style="margin-bottom:4px; color:#ccc;">ID: ${node.id}</div>
+                  ${propStr}
+                </div>
+              `;
+            })
+            .linkLabel((link: any) => {
+              const props = link.properties || {};
+              const propStr = Object.entries(props)
+                .map(([k, v]) => `<div><span style="color:#aaa">${k}:</span> ${v}</div>`)
+                .join('');
+              return `
+                <div style="padding:8px; background:rgba(0,0,0,0.75); color:#fff; border-radius:4px; font-size:12px; pointer-events:none;">
+                  <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #555; padding-bottom:4px;">${link.label || link.type}</div>
+                  <div style="margin-bottom:4px; color:#ccc;">ID: ${link.id}</div>
+                  ${propStr}
+                </div>
+              `;
+            })
             .nodeVal(5)
             .nodeRelSize(4)
             .linkSource('source')
             .linkTarget('target')
-            .linkColor(() => '#999')
-            .linkWidth(1.5)
+            .linkColor((link: any) => link.showSelected ? '#1890ff' : '#999')
+            .linkWidth((link: any) => link.showSelected ? 3 : 1.5)
             .linkDirectionalArrowLength(3.5)
             .linkDirectionalArrowRelPos(1)
-            .onNodeClick((node: any) => {
-              node.showSelected = !node.showSelected;
-              gv.nodeColor(gv.nodeColor()); // trigger update
-              onSelectionChange?.();
+            .onNodeClick((node: any, event: any) => {
+              if (event.ctrlKey || event.altKey || event.metaKey) {
+                node.showSelected = !node.showSelected;
+                gv.nodeColor(gv.nodeColor()); // trigger update
+                onSelectionChange?.();
+              }
+            })
+            .onLinkClick((link: any, event: any) => {
+              if (event.ctrlKey || event.altKey || event.metaKey) {
+                link.showSelected = !link.showSelected;
+                // trigger update for link style
+                gv.linkColor(gv.linkColor())
+                  .linkWidth(gv.linkWidth());
+                onSelectionChange?.();
+              }
             })
             .onNodeRightClick((node: any, event: any) => {
-               const rect = overlay.getBoundingClientRect();
-               const x = event.clientX - rect.left;
-               const y = event.clientY - rect.top;
-               onContextMenu(x, y, { type: 'node', data: node });
-            })
-            .onLinkRightClick((link: any, event: any) => {
-               const rect = overlay.getBoundingClientRect();
-               const x = event.clientX - rect.left;
-               const y = event.clientY - rect.top;
-               onContextMenu(x, y, { type: 'link', data: link });
-            })
+                // event.preventDefault(); // Removed to avoid passive listener error
+                // const rect = overlay.getBoundingClientRect();
+                // const x = event.clientX - rect.left;
+                // const y = event.clientY - rect.top;
+                onContextMenu(event.clientX, event.clientY, { type: 'node', data: node });
+             })
+             .onLinkRightClick((link: any, event: any) => {
+                // event.preventDefault(); // Removed to avoid passive listener error
+                // const rect = overlay.getBoundingClientRect();
+                // const x = event.clientX - rect.left;
+                // const y = event.clientY - rect.top;
+                onContextMenu(event.clientX, event.clientY, { type: 'link', data: link });
+             })
             .nodeCanvasObject((node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
                const label = node.name || node.label || '';
                const fontSize = 12 / globalScale;

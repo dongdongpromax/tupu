@@ -24,11 +24,16 @@ interface Props {
   onViewProperty: () => void;
   onInvertSelection: () => void;
   onFitToSelection: () => void;
+  selectionStatus?: {
+    selectedNodes: number;
+    selectedEdges: number;
+  };
 }
 
 const GraphCanvas: React.FC<Props> = ({ 
   viewMode, editorRef, overlayRef, threeRef, menu, menuRef, 
-  onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection, onFitToSelection 
+  onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection, onFitToSelection,
+  selectionStatus
 }) => {
   // 整体画布包裹容器，用于定位右键菜单的绝对位置参考
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -40,6 +45,26 @@ const GraphCanvas: React.FC<Props> = ({
       </div>
       {/* 3D 画布容器：ForceGraph3D 挂载入口，仅 3D 模式下展示 */}
       <div className={styles.threeContainer} ref={threeRef} style={{ display: viewMode === '3d' ? 'block' : 'none' }} />
+      
+      {/* 选中状态提示 */}
+      {viewMode === '2d' && selectionStatus && (selectionStatus.selectedNodes > 0 || selectionStatus.selectedEdges > 0) && (
+        <div style={{
+          position: 'absolute',
+          left: 24,
+          bottom: 24,
+          background: 'rgba(0, 0, 0, 0.65)',
+          color: '#fff',
+          padding: '6px 12px',
+          borderRadius: 4,
+          fontSize: 12,
+          pointerEvents: 'none',
+          zIndex: 10,
+          userSelect: 'none',
+        }}>
+          当前选中 {selectionStatus.selectedNodes} 个点，{selectionStatus.selectedEdges} 个边
+        </div>
+      )}
+
       <ContextMenu
         visible={menu.visible}
         x={menu.x}
