@@ -1890,13 +1890,23 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             target,
           };
         });
+
+        console.log('SketchView update links:', {
+           count: linksG.length,
+           sample: linksG[0],
+           nodesMapSize: posMap.size
+        });
         
         gv.graphData({ nodes: nodesG, links: linksG });
         
         // Reset simulation params to ensure edges are rendered but nodes stay fixed
-        if (gv.d3AlphaTarget) gv.d3AlphaTarget(0);
-        if (gv.d3VelocityDecay) gv.d3VelocityDecay(0.07); // Default value
-        if (gv.d3Alpha) gv.d3Alpha(1); // Restart simulation to render edges
+         if (gv.d3AlphaTarget) gv.d3AlphaTarget(0);
+         if (gv.d3VelocityDecay) gv.d3VelocityDecay(0.07); // Default value
+         if (gv.d3Alpha) {
+            gv.d3Alpha(1); // Restart simulation to render edges
+            // Force a few ticks to update link positions immediately
+            for(let i=0; i<10; i++) gv.tickFrame(); 
+         }
       }
     }, [dataVersion, sketchModel.editor, pushHistory]);
     return null;
