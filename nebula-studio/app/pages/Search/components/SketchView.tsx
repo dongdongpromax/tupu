@@ -61,6 +61,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
     const historyRef = useRef<any[]>([]);
     const redoStackRef = useRef<any[]>([]);
     const showParticlesRef = useRef(false);
+    const tooltipCleanupRef = useRef<(() => void) | null>(null);
 
     const pushHistory = useCallback(() => {
       const gv = gvRef.current;
@@ -82,11 +83,17 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         if (gv) {
           const t = type || 'circle';
           const specials = new Set([
+            'force',
+            'dagre',
+            'dagre-lr',
+            'circle',
+            'grid',
+            'neural',
+            'radial',
             'hierarchy',
             'flow',
             'arc',
             'sankey',
-            'radial',
             'compactTree',
             'indentTree',
             'pack',
@@ -95,6 +102,190 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           ]);
           if (specials.has(t)) {
             const gen = (k: string) => {
+              if (k === 'force') {
+                const nodes = Array.from({ length: 15 }).map((_, i) => ({
+                  id: uuidv4(),
+                  label: `Node ${i + 1}`,
+                  name: `Node ${i + 1}`,
+                  type: 'Tag',
+                  properties: { id: i + 1 },
+                }));
+                const links = Array.from({ length: 20 }).map(() => {
+                  const s = nodes[Math.floor(Math.random() * nodes.length)];
+                  const t = nodes[Math.floor(Math.random() * nodes.length)];
+                  return {
+                    id: uuidv4(),
+                    label: 'Link',
+                    type: 'Edge',
+                    properties: {},
+                    source: s.id,
+                    target: t.id,
+                  };
+                });
+                return { nodes, links };
+              }
+              if (k === 'dagre') {
+                const root = uuidv4();
+                const l1 = [uuidv4(), uuidv4()];
+                const l2 = [uuidv4(), uuidv4(), uuidv4(), uuidv4()];
+                const nodes = [
+                  { id: root, label: 'Root', name: 'Root', type: 'Tag', properties: { level: 0 } },
+                  ...l1.map((id, i) => ({ id, label: `L1-${i}`, name: `L1-${i}`, type: 'Tag', properties: { level: 1 } })),
+                  ...l2.map((id, i) => ({ id, label: `L2-${i}`, name: `L2-${i}`, type: 'Tag', properties: { level: 2 } })),
+                ];
+                const links = [
+                  ...l1.map(id => ({ id: uuidv4(), label: 'to', type: 'Edge', properties: {}, source: root, target: id })),
+                  ...l2.map((id, i) => ({ id: uuidv4(), label: 'to', type: 'Edge', properties: {}, source: l1[i % 2], target: id })),
+                ];
+                return { nodes, links };
+              }
+              if (k === 'dagre-lr') {
+                const root = uuidv4();
+                const l1 = [uuidv4(), uuidv4()];
+                const l2 = [uuidv4(), uuidv4(), uuidv4(), uuidv4()];
+                const nodes = [
+                  { id: root, label: 'Start', name: 'Start', type: 'Tag', properties: { level: 0 } },
+                  ...l1.map((id, i) => ({ id, label: `Step1-${i}`, name: `Step1-${i}`, type: 'Tag', properties: { level: 1 } })),
+                  ...l2.map((id, i) => ({ id, label: `Step2-${i}`, name: `Step2-${i}`, type: 'Tag', properties: { level: 2 } })),
+                ];
+                const links = [
+                  ...l1.map(id => ({ id: uuidv4(), label: 'next', type: 'Edge', properties: {}, source: root, target: id })),
+                  ...l2.map((id, i) => ({ id: uuidv4(), label: 'next', type: 'Edge', properties: {}, source: l1[i % 2], target: id })),
+                ];
+                return { nodes, links };
+              }
+              if (k === 'circle') {
+                const n = 12;
+                const r = 200;
+                const nodes = Array.from({ length: n }).map((_, i) => {
+                  const angle = (i / n) * 2 * Math.PI;
+                  return {
+                    id: uuidv4(),
+                    label: `C${i}`,
+                    name: `C${i}`,
+                    type: 'Tag',
+                    properties: { idx: i },
+                    fx: Math.cos(angle) * r,
+                    fy: Math.sin(angle) * r,
+                  };
+                });
+                const links = nodes.map((node, i) => ({
+                  id: uuidv4(),
+                  label: 'ring',
+                  type: 'Edge',
+                  properties: {},
+                  source: node.id,
+                  target: nodes[(i + 1) % n].id,
+                }));
+                links.push({ id: uuidv4(), label: 'cross', type: 'Edge', properties: {}, source: nodes[0].id, target: nodes[6].id });
+                return { nodes, links };
+              }
+              if (k === 'grid') {
+                 const rows = 4;
+                 const cols = 5;
+                 const gap = 100;
+                 const nodes = [];
+                 for(let r=0; r<rows; r++) {
+                   for(let c=0; c<cols; c++) {
+                     nodes.push({
+                       id: uuidv4(),
+                       label: `G${r}-${c}`,
+                       name: `G${r}-${c}`,
+                       type: 'Tag',
+                       properties: { r, c },
+                       fx: c * gap - (cols*gap)/2,
+                       fy: r * gap - (rows*gap)/2,
+                     });
+                   }
+                 }
+                 const links = [];
+                 return { nodes, links };
+              }
+              if (k === 'neural') {
+                 const layers = [3, 5, 5, 2];
+                 const gapX = 150;
+                 const gapY = 60;
+                 const nodes: any[] = [];
+                 const layerNodes: any[] = [];
+                 layers.forEach((count, lIdx) => {
+                   const lNodes = [];
+                   for(let i=0; i<count; i++) {
+                      const id = uuidv4();
+                      const node = {
+                        id,
+                        label: `N${lIdx}-${i}`,
+                        name: `N${lIdx}-${i}`,
+                        type: 'Tag',
+                        properties: { layer: lIdx },
+                        fx: lIdx * gapX - (layers.length * gapX)/2,
+                        fy: i * gapY - (count * gapY)/2,
+                      };
+                      nodes.push(node);
+                      lNodes.push(node);
+                   }
+                   layerNodes.push(lNodes);
+                 });
+                 const links: any[] = [];
+                 for(let l=0; l<layers.length-1; l++) {
+                    const curr = layerNodes[l];
+                    const next = layerNodes[l+1];
+                    curr.forEach((src: any) => {
+                      next.forEach((tgt: any) => {
+                         links.push({
+                           id: uuidv4(),
+                           label: 'w',
+                           type: 'Edge',
+                           properties: { weight: Math.random().toFixed(2) },
+                           source: src.id,
+                           target: tgt.id,
+                         });
+                      });
+                    });
+                 }
+                 return { nodes, links };
+              }
+              if (k === 'radial') {
+                 const center = uuidv4();
+                 const nodes = [{ id: center, label: 'Center', name: 'Center', type: 'Tag', properties: {}, fx: 0, fy: 0 }];
+                 const r1 = 100;
+                 const n1 = 6;
+                 const r2 = 200;
+                 const n2 = 12;
+                 for(let i=0; i<n1; i++) {
+                    const angle = (i/n1)*2*Math.PI;
+                    nodes.push({
+                      id: uuidv4(),
+                      label: `R1-${i}`,
+                      name: `R1-${i}`,
+                      type: 'Tag',
+                      properties: {},
+                      fx: Math.cos(angle)*r1,
+                      fy: Math.sin(angle)*r1,
+                    });
+                 }
+                 for(let i=0; i<n2; i++) {
+                    const angle = (i/n2)*2*Math.PI;
+                    nodes.push({
+                      id: uuidv4(),
+                      label: `R2-${i}`,
+                      name: `R2-${i}`,
+                      type: 'Tag',
+                      properties: {},
+                      fx: Math.cos(angle)*r2,
+                      fy: Math.sin(angle)*r2,
+                    });
+                 }
+                 const links = nodes.slice(1).map(n => ({
+                    id: uuidv4(),
+                    label: 'ray',
+                    type: 'Edge',
+                    properties: {},
+                    source: center,
+                    target: n.id,
+                 }));
+                 return { nodes, links };
+              }
+
               if (k === 'hierarchy') {
                 const root = uuidv4();
                 const a = uuidv4();
@@ -465,10 +656,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           // gv.addGraph({ nodes: data.nodes, links: data.links });
           gv.graphData(data);
           
-          if (['hierarchy', 'flow', 'org', 'mindMap', 'compactTree', 'indentTree', 'sankey'].includes(t)) {
+          if (['hierarchy', 'flow', 'org', 'mindMap', 'compactTree', 'indentTree', 'sankey', 'dagre'].includes(t)) {
             gv.dagMode('td');
-          } else if (t === 'radial') {
-            gv.dagMode('radialout');
+          } else if (t === 'dagre-lr') {
+            gv.dagMode('lr');
           } else {
             gv.dagMode(null);
           }
@@ -666,18 +857,18 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const weight = inDegree + outDegree;
         n.val = 5 + weight * 0.5;
       });
-      gv.graphData({ nodes, links });
+      gv.nodeVal(gv.nodeVal()); // Update visual only
     }, [pushHistory]);
 
     const resetNodeSize = useCallback(() => {
       pushHistory();
       const gv = gvRef.current;
       if (!gv) return;
-      const { nodes, links } = gv.graphData();
+      const { nodes } = gv.graphData();
       nodes.forEach((n: any) => {
         n.val = 5;
       });
-      gv.graphData({ nodes, links });
+      gv.nodeVal(gv.nodeVal()); // Update visual only
     }, [pushHistory]);
 
     const clusterEdges = useCallback(() => {
@@ -731,6 +922,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
+      
+      // Reset particles
+      links.forEach((l: any) => { l._forceParticles = false; });
+
       nodes.forEach((n: any) => {
         const degree = links.filter(
           (l: any) =>
@@ -738,11 +933,18 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             (typeof l.target === 'object' ? l.target.id : l.target) === n.id,
         ).length;
         if (degree === 0) {
-          n.color = '#ff4d4f';
-          n.strokeColor = '#cf1322';
+          n.showSelected = true;
+        } else {
+          n.showSelected = false;
         }
       });
-      gv.graphData({ nodes, links });
+      
+      gv.nodeColor(gv.nodeColor()); // Trigger node redraw
+      gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
+      
+      // Force update particles
+      gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
+      gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
     }, [pushHistory]);
 
     const highlightHangEdges = useCallback(() => {
@@ -750,18 +952,38 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
+      
+      // Reset particles
+      links.forEach((l: any) => { l._forceParticles = false; });
+
       nodes.forEach((n: any) => {
         const degree = links.filter(
           (l: any) =>
             (typeof l.source === 'object' ? l.source.id : l.source) === n.id ||
             (typeof l.target === 'object' ? l.target.id : l.target) === n.id,
         ).length;
+        
         if (degree > 0) {
-          n.color = '#52c41a';
-          n.strokeColor = '#237804';
+          n.showSelected = true;
+          // Particles for connected edges
+          links.forEach((l: any) => {
+            const s = typeof l.source === 'object' ? l.source.id : l.source;
+            const t = typeof l.target === 'object' ? l.target.id : l.target;
+            if (s === n.id || t === n.id) {
+              l._forceParticles = true;
+            }
+          });
+        } else {
+          n.showSelected = false;
         }
       });
-      gv.graphData({ nodes, links });
+      
+      gv.nodeColor(gv.nodeColor()); // Trigger node redraw
+      gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
+      
+      // Force update particles
+      gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
+      gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
     }, [pushHistory]);
 
     const highlightCycles = useCallback(() => {
@@ -769,7 +991,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
+      
+      links.forEach((l: any) => { l._forceParticles = false; });
+      
       const pairs = new Set<string>();
+      const cycleLinks = new Set<string>();
+
       links.forEach((l: any) => {
         const s = typeof l.source === 'object' ? l.source.id : l.source;
         const t = typeof l.target === 'object' ? l.target.id : l.target;
@@ -781,15 +1008,31 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         if (reverse) {
           pairs.add(s);
           pairs.add(t);
+          cycleLinks.add(l.id);
+          cycleLinks.add(reverse.id);
         }
       });
+      
       nodes.forEach((n: any) => {
         if (pairs.has(n.id)) {
-          n.color = '#faad14';
-          n.strokeColor = '#d48806';
+          n.showSelected = true;
+        } else {
+          n.showSelected = false;
         }
       });
-      gv.graphData({ nodes, links });
+
+      links.forEach((l: any) => {
+        if (cycleLinks.has(l.id)) {
+          l._forceParticles = true;
+        }
+      });
+
+      gv.nodeColor(gv.nodeColor()); // Trigger node redraw
+      gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
+      
+      // Force update particles
+      gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
+      gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
     }, [pushHistory]);
 
     const nStepDetection = useCallback(
@@ -800,7 +1043,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const { nodes, links } = gv.graphData();
         const selected = nodes.filter((n: any) => n.showSelected);
         if (selected.length === 0) return;
-
+        
+        // Reset particles and selection for links first
+        links.forEach((l: any) => { 
+          l._forceParticles = false; 
+          l.showSelected = false;
+        });
+        
         const visited = new Set<string>();
         const queue: { id: string; step: number }[] = selected.map((n: any) => ({ id: n.id, step: 0 }));
         selected.forEach((n: any) => visited.add(n.id));
@@ -820,27 +1069,35 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               queue.push({ id: t, step: step + 1 });
               pathLinks.add(l.id);
             }
+            if (t === id && !visited.has(s)) {
+              visited.add(s);
+              queue.push({ id: s, step: step + 1 });
+              pathLinks.add(l.id);
+            }
           });
         }
 
         nodes.forEach((n: any) => {
-          if (visited.has(n.id) && !selected.find((s: any) => s.id === n.id)) {
-            n.color = '#13c2c2';
+          if (visited.has(n.id)) {
+            n.showSelected = true;
           }
         });
 
         if (showPath) {
           links.forEach((l: any) => {
             if (pathLinks.has(l.id)) {
-              l.width = 3;
-              l.color = '#13c2c2';
-              l.particles = 2;
+              l.showSelected = true;
+              l._forceParticles = true;
             }
           });
-          gv.linkDirectionalParticles((l: any) => l.particles || 0);
         }
-
-        gv.graphData({ nodes, links });
+        
+        gv.nodeColor(gv.nodeColor()); // Trigger node redraw
+        gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
+        
+        // Force update particles
+        gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
+        gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
       },
       [pushHistory],
     );
@@ -937,7 +1194,24 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         links: currentData.links.map((l: any) => ({ ...l })),
       });
       const prevState = historyRef.current.pop();
+      
+      // Reset velocity to prevent jumping
+      prevState.nodes.forEach((n: any) => {
+        n.vx = 0;
+        n.vy = 0;
+      });
+      
       gv.graphData(prevState);
+      
+      // Stop simulation to keep restored positions stable
+      if (gv.d3AlphaTarget) gv.d3AlphaTarget(0); 
+      if (gv.d3VelocityDecay) gv.d3VelocityDecay(1);
+
+      // Refresh visuals
+      gv.nodeColor(gv.nodeColor());
+      gv.linkColor(gv.linkColor());
+      gv.linkDirectionalParticles(gv.linkDirectionalParticles());
+      
       onSelectionChange?.();
     }, [onSelectionChange]);
 
@@ -951,7 +1225,22 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         links: currentData.links.map((l: any) => ({ ...l })),
       });
       const nextState = redoStackRef.current.pop();
+      
+       // Reset velocity
+      nextState.nodes.forEach((n: any) => {
+        n.vx = 0;
+        n.vy = 0;
+      });
+
       gv.graphData(nextState);
+      
+      if (gv.d3AlphaTarget) gv.d3AlphaTarget(0);
+      if (gv.d3VelocityDecay) gv.d3VelocityDecay(1);
+      
+      gv.nodeColor(gv.nodeColor());
+      gv.linkColor(gv.linkColor());
+      gv.linkDirectionalParticles(gv.linkDirectionalParticles());
+
       onSelectionChange?.();
     }, [onSelectionChange]);
 
@@ -1223,37 +1512,93 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         gvContainerRef.current = overlay;
         // Prevent default context menu globally on the container
         overlay.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // Custom Tooltip Setup
+        let tooltipEl = document.getElementById('sketch-view-tooltip');
+        if (!tooltipEl) {
+          tooltipEl = document.createElement('div');
+          tooltipEl.id = 'sketch-view-tooltip';
+          tooltipEl.style.position = 'fixed';
+          tooltipEl.style.zIndex = '9999';
+          tooltipEl.style.pointerEvents = 'none';
+          tooltipEl.style.display = 'none';
+          document.body.appendChild(tooltipEl);
+        }
+        const onMouseMove = (e: MouseEvent) => {
+          if (tooltipEl && tooltipEl.style.display !== 'none') {
+            tooltipEl.style.left = `${e.clientX + 10}px`;
+            tooltipEl.style.top = `${e.clientY + 10}px`;
+          }
+        };
+        overlay.addEventListener('mousemove', onMouseMove);
+        tooltipCleanupRef.current = () => {
+          overlay.removeEventListener('mousemove', onMouseMove);
+          if (tooltipEl) tooltipEl.style.display = 'none';
+        };
+        
+        let hoverState: 'node' | 'link' | null = null;
+
         try {
           const gv = ForceGraph()(overlay)
             .width(overlay.offsetWidth)
             .height(overlay.offsetHeight)
             .backgroundColor('#fff')
             .nodeId('id')
-            .nodeLabel((node: any) => {
-              const props = node.properties || {};
-              const propStr = Object.entries(props)
-                .map(([k, v]) => `<div><span style="color:#aaa">${k}:</span> ${v}</div>`)
-                .join('');
-              return `
-                <div style="padding:8px; background:rgba(0,0,0,0.75); color:#fff; border-radius:4px; font-size:12px; pointer-events:none;">
-                  <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #555; padding-bottom:4px;">${node.name || node.label || node.id}</div>
-                  <div style="margin-bottom:4px; color:#ccc;">ID: ${node.id}</div>
-                  ${propStr}
-                </div>
-              `;
+            .nodeLabel(() => '')
+            .linkLabel(() => '')
+            .onNodeHover((node: any) => {
+              const el = document.getElementById('sketch-view-tooltip');
+              if (!el) return;
+              if (node) {
+                hoverState = 'node';
+                overlay.style.cursor = 'pointer';
+                const props = node.properties || {};
+                const propStr = Object.entries(props)
+                  .map(([k, v]) => `<div><span style="color:#aaa">${k}:</span> ${v}</div>`)
+                  .join('');
+                el.innerHTML = `
+                  <div style="padding:8px; background:#fff; color:#333; border-radius:4px; font-size:12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border: 1px solid #f0f0f0;">
+                    <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #eee; padding-bottom:4px;">${node.name || node.label || node.id}</div>
+                    <div style="margin-bottom:4px; color:#999;">ID: ${node.id}</div>
+                    ${propStr}
+                  </div>
+                `;
+                el.style.display = 'block';
+              } else {
+                if (hoverState === 'node') {
+                  hoverState = null;
+                  overlay.style.cursor = null;
+                  el.style.display = 'none';
+                }
+              }
             })
-            .linkLabel((link: any) => {
-              const props = link.properties || {};
-              const propStr = Object.entries(props)
-                .map(([k, v]) => `<div><span style="color:#aaa">${k}:</span> ${v}</div>`)
-                .join('');
-              return `
-                <div style="padding:8px; background:rgba(0,0,0,0.75); color:#fff; border-radius:4px; font-size:12px; pointer-events:none;">
-                  <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #555; padding-bottom:4px;">${link.label || link.type}</div>
-                  <div style="margin-bottom:4px; color:#ccc;">ID: ${link.id}</div>
-                  ${propStr}
-                </div>
-              `;
+            .onLinkHover((link: any) => {
+              const el = document.getElementById('sketch-view-tooltip');
+              if (!el) return;
+              if (hoverState === 'node') return;
+              
+              if (link) {
+                hoverState = 'link';
+                overlay.style.cursor = 'pointer';
+                const props = link.properties || {};
+                const propStr = Object.entries(props)
+                  .map(([k, v]) => `<div><span style="color:#aaa">${k}:</span> ${v}</div>`)
+                  .join('');
+                el.innerHTML = `
+                  <div style="padding:8px; background:#fff; color:#333; border-radius:4px; font-size:12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border: 1px solid #f0f0f0;">
+                    <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #eee; padding-bottom:4px;">${link.label || link.type}</div>
+                    <div style="margin-bottom:4px; color:#999;">ID: ${link.id}</div>
+                    ${propStr}
+                  </div>
+                `;
+                el.style.display = 'block';
+              } else {
+                if (hoverState === 'link') {
+                  hoverState = null;
+                  overlay.style.cursor = null;
+                  el.style.display = 'none';
+                }
+              }
             })
             .nodeVal(5)
             .nodeRelSize(4)
@@ -1263,9 +1608,24 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             .linkWidth((link: any) => link.showSelected ? 3 : 1.5)
             .linkDirectionalArrowLength(3.5)
             .linkDirectionalArrowRelPos(1)
-            .linkDirectionalParticles((link: any) => (showParticlesRef.current && link.showSelected ? 4 : 0))
-            .linkDirectionalParticleSpeed((link: any) => (showParticlesRef.current && link.showSelected ? 0.005 : 0))
+            .linkDirectionalParticles((link: any) => ((showParticlesRef.current && link.showSelected) || link._forceParticles ? 4 : 0))
+            .linkDirectionalParticleSpeed((link: any) => ((showParticlesRef.current && link.showSelected) || link._forceParticles ? 0.005 : 0))
             .linkDirectionalParticleWidth(4)
+            .nodePointerAreaPaint((node: any, color: string, ctx: CanvasRenderingContext2D) => {
+              ctx.fillStyle = color;
+              const r = 5;
+              ctx.beginPath();
+              ctx.arc(node.x, node.y, r + 2, 0, 2 * Math.PI, false);
+              ctx.fill();
+            })
+            .linkPointerAreaPaint((link: any, color: string, ctx: CanvasRenderingContext2D) => {
+              ctx.beginPath();
+              ctx.moveTo(link.source.x, link.source.y);
+              ctx.lineTo(link.target.x, link.target.y);
+              ctx.strokeStyle = color;
+              ctx.lineWidth = 6;
+              ctx.stroke();
+            })
             .onNodeClick((node: any, event: any) => {
               if (event.ctrlKey || event.altKey || event.metaKey) {
                 node.showSelected = !node.showSelected;
@@ -1311,6 +1671,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               links.forEach((l: any) => {
                 if (l.showSelected) {
                   l.showSelected = false;
+                  changed = true;
+                }
+                if (l._forceParticles) {
+                  l._forceParticles = false;
                   changed = true;
                 }
               });
@@ -1452,6 +1816,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       waitAndInit();
       return () => {
         canceled = true;
+        tooltipCleanupRef.current?.();
         try {
            // Cleanup ForceGraph? It is just a DOM element manipulation usually
            if (gvContainerRef.current) {
@@ -1469,6 +1834,11 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         }
         try {
           if (reinitTimerRef.current) clearTimeout(reinitTimerRef.current);
+        } catch (e) {
+          // ignore
+        }
+        try {
+          tooltipCleanupRef.current?.();
         } catch (e) {
           // ignore
         }
