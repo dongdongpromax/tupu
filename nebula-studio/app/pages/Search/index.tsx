@@ -530,7 +530,12 @@ const SearchPage: React.FC = () => {
                           }
                           return n;
                         });
-                        editor.schema.setData({ nodes, lines: data.lines });
+                        const lines = (data.lines || []).map((l: any) => ({
+                          ...l,
+                          from: l.from?.uuid || l.from?.id || l.from,
+                          to: l.to?.uuid || l.to?.id || l.to,
+                        }));
+                        editor.schema.setData({ nodes, lines });
                         setDataVersion((v) => v + 1);
                         instance.destroy();
                       }}

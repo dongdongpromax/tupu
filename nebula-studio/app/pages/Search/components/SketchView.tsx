@@ -1849,27 +1849,56 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
       const gv = gvRef.current;
       if (gv) {
-        const nodesG = (d.nodes || []).map((n: any) => ({
-          id: n.uuid,
-          label: n.name,
-          name: n.name,
-          type: 'Tag',
-          properties: { label: n.name },
-          color: n.fill,
-          fill: n.fill,
-          strokeColor: n.strokeColor,
-        }));
-        const linksG = (d.lines || []).map((l: any) => ({
-          id: l.uuid,
-          label: l.name,
-          type: 'Edge',
-          properties: {},
-          source: l.from,
-          target: l.to,
-        }));
+        // Preserve previous positions
+        const { nodes: oldNodes } = gv.graphData();
+        if (oldNodes.length > 0) {
+          pushHistory();
+        }
+        
+        const posMap = new Map();
+        oldNodes.forEach((n: any) => {
+          posMap.set(n.id, { x: n.x, y: n.y, fx: n.fx, fy: n.fy, vx: n.vx, vy: n.vy });
+        });
+
+        const nodesG = (d.nodes || []).map((n: any) => {
+          const pos = posMap.get(n.uuid);
+          return {
+            id: n.uuid,
+            label: n.name,
+            name: n.name,
+            type: 'Tag',
+            properties: { label: n.name },
+            color: n.fill,
+            fill: n.fill,
+            strokeColor: n.strokeColor,
+            ...(pos || {}),
+            // Fix position to prevent diffusion
+            fx: pos ? pos.x : undefined,
+            fy: pos ? pos.y : undefined,
+          };
+        });
+        
+        const linksG = (d.lines || []).map((l: any) => {
+          const source = l.from?.uuid || l.from?.id || l.from;
+          const target = l.to?.uuid || l.to?.id || l.to;
+          return {
+            id: l.uuid,
+            label: l.name,
+            type: 'Edge',
+            properties: {},
+            source,
+            target,
+          };
+        });
+        
         gv.graphData({ nodes: nodesG, links: linksG });
+        
+        // Reset simulation params to ensure edges are rendered but nodes stay fixed
+        if (gv.d3AlphaTarget) gv.d3AlphaTarget(0);
+        if (gv.d3VelocityDecay) gv.d3VelocityDecay(0.07); // Default value
+        if (gv.d3Alpha) gv.d3Alpha(1); // Restart simulation to render edges
       }
-    }, [dataVersion, sketchModel.editor]);
+    }, [dataVersion, sketchModel.editor, pushHistory]);
     return null;
   },
 );
