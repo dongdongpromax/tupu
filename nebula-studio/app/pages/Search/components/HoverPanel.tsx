@@ -172,7 +172,9 @@ const HoverPanel: React.FC<{
           </div>
         </>
       ) : hoverType === 'graphAlgo' ? (
-        <GraphAlgoPanel onSave={(values) => onSave(hoverType, values)} onCancel={onCancel} />
+        <div className={styles.hoverPanelBody}>
+          <GraphAlgoPanel />
+        </div>
       ) : (
         <>
           <div className={styles.hoverPanelBody}>

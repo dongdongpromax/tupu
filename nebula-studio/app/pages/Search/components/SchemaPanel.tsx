@@ -10,10 +10,9 @@ interface Props {
   };
   onTagClick?: (tag: string) => void;
   onEdgeClick?: (type: string) => void;
-  viewMode?: string;
 }
 
-const SchemaPanel: React.FC<Props> = ({ data, onTagClick, onEdgeClick, viewMode }) => {
+const SchemaPanel: React.FC<Props> = ({ data, onTagClick, onEdgeClick }) => {
   const [collapsed, setCollapsed] = useState(true);
   const [activeTab, setActiveTab] = useState('tag');
 
@@ -45,10 +44,6 @@ const SchemaPanel: React.FC<Props> = ({ data, onTagClick, onEdgeClick, viewMode 
     });
     return Object.entries(groups).map(([name, info]) => ({ name, ...info }));
   }, [data.lines]);
-
-  if (viewMode === '3d') {
-    return null;
-  }
 
   return (
     <>
