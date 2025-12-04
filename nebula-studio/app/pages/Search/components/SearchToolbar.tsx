@@ -135,8 +135,8 @@ const SearchToolbar: React.FC<{
   );
 
   return (
-    <div className={styles.header}>
-      <div className={styles.toolGroupsScrollable} style={{ display: 'flex', alignItems: 'center', overflowX: 'auto' }}>
+    <div className={styles.header} style={{ minHeight: 60 }}>
+      <div className={styles.toolGroupsScrollable} style={{ display: 'flex', alignItems: 'center', overflowX: 'auto', height: '100%' }}>
         <Space split={<Divider type="vertical" style={{ height: 24 }} />}>
           {/* Mode Selection */}
           <div className={styles.toolGroup}>
