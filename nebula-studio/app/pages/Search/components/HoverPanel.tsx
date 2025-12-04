@@ -11,6 +11,7 @@ import NodeFilterPanel from '../panels/NodeFilterPanel';
 import NodeExpandPanel from '../panels/NodeExpandPanel';
 import NeighborNetworkPanel from '../panels/NeighborNetworkPanel';
 import PathQueryPanel from '../panels/PathQueryPanel';
+import GraphAlgoPanel from '../panels/GraphAlgoPanel';
 
 const HoverPanel: React.FC<{
   hoverType: OperationType;
@@ -170,6 +171,8 @@ const HoverPanel: React.FC<{
             </Button>
           </div>
         </>
+      ) : hoverType === 'graphAlgo' ? (
+        <GraphAlgoPanel onSave={(values) => onSave(hoverType, values)} onCancel={onCancel} />
       ) : (
         <>
           <div className={styles.hoverPanelBody}>
