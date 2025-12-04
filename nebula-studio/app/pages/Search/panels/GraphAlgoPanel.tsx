@@ -47,8 +47,8 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
                   <span style={{ paddingLeft: 4 }}>follow</span>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name={['weights', 'follow']} initialValue="weight" noStyle>
-                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  <Form.Item name={['weights', 'follow']} initialValue="degree" noStyle>
+                    <Select options={[{ label: 'degree', value: 'degree' }]} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -57,8 +57,14 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
                   <span style={{ paddingLeft: 4 }}>serve</span>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name={['weights', 'serve']} initialValue="weight" noStyle>
-                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  <Form.Item name={['weights', 'serve']} initialValue="start_year" noStyle>
+                    <Select
+                      options={[
+                        { label: 'start_year', value: 'start_year' },
+                        { label: 'end_year', value: 'end_year' },
+                      ]}
+                      style={{ width: '100%' }}
+                    />
                   </Form.Item>
                 </Col>
               </Row>
@@ -82,8 +88,8 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
                   <span style={{ paddingLeft: 4 }}>follow</span>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name={['weights', 'follow']} initialValue="weight" noStyle>
-                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  <Form.Item name={['weights', 'follow']} initialValue="degree" noStyle>
+                    <Select options={[{ label: 'degree', value: 'degree' }]} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -92,8 +98,14 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
                   <span style={{ paddingLeft: 4 }}>serve</span>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name={['weights', 'serve']} initialValue="weight" noStyle>
-                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  <Form.Item name={['weights', 'serve']} initialValue="start_year" noStyle>
+                    <Select
+                      options={[
+                        { label: 'start_year', value: 'start_year' },
+                        { label: 'end_year', value: 'end_year' },
+                      ]}
+                      style={{ width: '100%' }}
+                    />
                   </Form.Item>
                 </Col>
               </Row>
@@ -132,7 +144,13 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
         return (
           <div className={styles.panelSection}>
             <Form.Item label="Type" name="type" initialValue="Vertex">
-              <Select options={[{ label: 'Vertex', value: 'Vertex' }]} style={{ width: '100%' }} />
+              <Select
+                options={[
+                  { label: 'Vertex', value: 'Vertex' },
+                  { label: 'Subgraph', value: 'Subgraph' },
+                ]}
+                style={{ width: '100%' }}
+              />
             </Form.Item>
             <Form.Item label="Vertices" name="vertices" initialValue={0}>
               <InputNumber style={{ width: '100%' }} />
@@ -224,8 +242,8 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
                   <span style={{ paddingLeft: 4 }}>follow</span>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name={['weights', 'follow']} initialValue="weight" noStyle>
-                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  <Form.Item name={['weights', 'follow']} initialValue="degree" noStyle>
+                    <Select options={[{ label: 'degree', value: 'degree' }]} style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
               </Row>
@@ -234,8 +252,14 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
                   <span style={{ paddingLeft: 4 }}>serve</span>
                 </Col>
                 <Col span={12}>
-                  <Form.Item name={['weights', 'serve']} initialValue="weight" noStyle>
-                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  <Form.Item name={['weights', 'serve']} initialValue="start_year" noStyle>
+                    <Select
+                      options={[
+                        { label: 'start_year', value: 'start_year' },
+                        { label: 'end_year', value: 'end_year' },
+                      ]}
+                      style={{ width: '100%' }}
+                    />
                   </Form.Item>
                 </Col>
               </Row>
@@ -245,11 +269,12 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
       case 'trianglecount':
         return (
           <div className={styles.panelSection}>
-            <Form.Item label="Type" name="type" initialValue="list all triangles">
+            <Form.Item label="Type" name="type" initialValue="stat whole graph">
               <Select
                 options={[
+                  { label: 'stat whole graph', value: 'stat whole graph' },
+                  { label: 'stat by each vertex', value: 'stat by each vertex' },
                   { label: 'list all triangles', value: 'list all triangles' },
-                  { label: 'count only', value: 'count only' },
                 ]}
                 style={{ width: '100%' }}
               />
@@ -308,6 +333,67 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
                   <span style={{ paddingLeft: 4 }}>follow</span>
                 </Col>
                 <Col span={12}>
+                  <Form.Item name={['weights', 'follow']} initialValue="degree" noStyle>
+                    <Select options={[{ label: 'degree', value: 'degree' }]} style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={12} align="middle">
+                <Col span={12}>
+                  <span style={{ paddingLeft: 4 }}>serve</span>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name={['weights', 'serve']} initialValue="start_year" noStyle>
+                    <Select
+                      options={[
+                        { label: 'start_year', value: 'start_year' },
+                        { label: 'end_year', value: 'end_year' },
+                      ]}
+                      style={{ width: '100%' }}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
+          </div>
+        );
+      case 'wcc':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item name="isDirected" valuePropName="checked" initialValue={false}>
+              <Checkbox>Is Directed</Checkbox>
+            </Form.Item>
+            <Form.Item name="calcModularity" valuePropName="checked" initialValue={false}>
+              <Checkbox>Calc Modularity</Checkbox>
+            </Form.Item>
+          </div>
+        );
+      case 'louvain':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item name="isDirected" valuePropName="checked" initialValue={false}>
+              <Checkbox>Is Directed</Checkbox>
+            </Form.Item>
+            <Form.Item label="Out Iterations" name="outIterations" initialValue={3}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item label="Inner Iterations" name="innerIterations" initialValue={2}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="calcModularity" valuePropName="checked" initialValue={false}>
+              <Checkbox>Calc Modularity</Checkbox>
+            </Form.Item>
+            <div className={styles.blockTitle}>权重</div>
+            <div style={{ background: '#f7f8fa', padding: '8px', borderRadius: '4px' }}>
+              <Row gutter={12} style={{ marginBottom: 8, color: '#888', fontSize: 12 }}>
+                <Col span={12}>边类型</Col>
+                <Col span={12}>权重</Col>
+              </Row>
+              <Row gutter={12} align="middle" style={{ marginBottom: 12 }}>
+                <Col span={12}>
+                  <span style={{ paddingLeft: 4 }}>follow</span>
+                </Col>
+                <Col span={12}>
                   <Form.Item name={['weights', 'follow']} initialValue="weight" noStyle>
                     <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
                   </Form.Item>
@@ -326,14 +412,37 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
             </div>
           </div>
         );
-      case 'wcc':
+      case 'clusteringcoefficient':
         return (
           <div className={styles.panelSection}>
-            <Form.Item name="isDirected" valuePropName="checked" initialValue={false}>
-              <Checkbox>Is Directed</Checkbox>
+            <Form.Item label="Type" name="type" initialValue="Local">
+              <Select
+                options={[
+                  { label: 'Local', value: 'Local' },
+                  { label: 'Global', value: 'Global' },
+                ]}
+                style={{ width: '100%' }}
+              />
             </Form.Item>
-            <Form.Item name="calcModularity" valuePropName="checked" initialValue={false}>
-              <Checkbox>Calc Modularity</Checkbox>
+            <Form.Item name="removeDuplicationEdge" valuePropName="checked" initialValue={true}>
+              <Checkbox>Remove Duplication Edge</Checkbox>
+            </Form.Item>
+            <Form.Item name="removeSelfEdge" valuePropName="checked" initialValue={true}>
+              <Checkbox>Remove Self Edge</Checkbox>
+            </Form.Item>
+          </div>
+        );
+      case 'jaccard':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item label="Ids1" name="ids1" required rules={[{ required: true, message: '请输入 Ids1' }]} initialValue="100,101">
+              <Input />
+            </Form.Item>
+            <Form.Item label="Ids2" name="ids2" required rules={[{ required: true, message: '请输入 Ids2' }]} initialValue="100,101">
+              <Input />
+            </Form.Item>
+            <Form.Item name="removeSelfEdge" valuePropName="checked" initialValue={true}>
+              <Checkbox>Remove Self Edge</Checkbox>
             </Form.Item>
           </div>
         );
