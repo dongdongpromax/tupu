@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Tooltip, Form, Input, Button, InputNumber, Select, Checkbox, Row, Col } from 'antd';
-import { QuestionCircleOutlined, RightOutlined, SearchOutlined, LeftOutlined } from '@ant-design/icons';
+import { QuestionCircleOutlined, RightOutlined, SearchOutlined, LeftOutlined, CalendarOutlined } from '@ant-design/icons';
 import styles from '../index.module.less';
 import { ALGO_CATEGORIES } from './graphAlgoConfig';
 
@@ -125,6 +125,215 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
             </Form.Item>
             <Form.Item label="Damping" name="damping" initialValue={0.85}>
               <InputNumber style={{ width: '100%' }} step={0.01} max={1} min={0} />
+            </Form.Item>
+          </div>
+        );
+      case 'kcore':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item label="Type" name="type" initialValue="Vertex">
+              <Select options={[{ label: 'Vertex', value: 'Vertex' }]} style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item label="Vertices" name="vertices" initialValue={0}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item label="Edges" name="edges" initialValue={0}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item label="Kmin" name="kmin" initialValue={1}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item label="Kmax" name="kmax" initialValue={1000000}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item label="Iterations" name="iterations" initialValue={10}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+          </div>
+        );
+      case 'nstepdegrees':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item label="Type" name="type" initialValue="Both">
+              <Select
+                options={[
+                  { label: 'Both', value: 'Both' },
+                  { label: 'Out', value: 'Out' },
+                  { label: 'In', value: 'In' },
+                ]}
+                style={{ width: '100%' }}
+              />
+            </Form.Item>
+            <Form.Item label="Step" name="step" initialValue={3}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item label="Bits" name="bits" initialValue={6}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+          </div>
+        );
+      case 'bnc':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item label="Iterations" name="iterations" initialValue={10}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="isDirected" valuePropName="checked" initialValue={false}>
+              <Checkbox>Is Directed</Checkbox>
+            </Form.Item>
+          </div>
+        );
+      case 'cnc':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item label="Iterations" name="iterations" initialValue={10}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="isDirected" valuePropName="checked" initialValue={false}>
+              <Checkbox>Is Directed</Checkbox>
+            </Form.Item>
+          </div>
+        );
+      case 'degreewithtime':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item label="Type" name="type" initialValue="Both">
+              <Select
+                options={[
+                  { label: 'Both', value: 'Both' },
+                  { label: 'Out', value: 'Out' },
+                  { label: 'In', value: 'In' },
+                ]}
+                style={{ width: '100%' }}
+              />
+            </Form.Item>
+            <Form.Item label="Begin Time" name="beginTime">
+              <Input placeholder="请输入" suffix={<CalendarOutlined />} />
+            </Form.Item>
+            <Form.Item label="End Time" name="endTime">
+              <Input placeholder="请输入" suffix={<CalendarOutlined />} />
+            </Form.Item>
+            <div className={styles.blockTitle}>权重</div>
+            <div style={{ background: '#f7f8fa', padding: '8px', borderRadius: '4px' }}>
+              <Row gutter={12} style={{ marginBottom: 8, color: '#888', fontSize: 12 }}>
+                <Col span={12}>边类型</Col>
+                <Col span={12}>权重</Col>
+              </Row>
+              <Row gutter={12} align="middle" style={{ marginBottom: 12 }}>
+                <Col span={12}>
+                  <span style={{ paddingLeft: 4 }}>follow</span>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name={['weights', 'follow']} initialValue="weight" noStyle>
+                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={12} align="middle">
+                <Col span={12}>
+                  <span style={{ paddingLeft: 4 }}>serve</span>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name={['weights', 'serve']} initialValue="weight" noStyle>
+                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
+          </div>
+        );
+      case 'trianglecount':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item label="Type" name="type" initialValue="list all triangles">
+              <Select
+                options={[
+                  { label: 'list all triangles', value: 'list all triangles' },
+                  { label: 'count only', value: 'count only' },
+                ]}
+                style={{ width: '100%' }}
+              />
+            </Form.Item>
+            <Form.Item name="removeDuplicationEdge" valuePropName="checked" initialValue={true}>
+              <Checkbox>Remove Duplication Edge</Checkbox>
+            </Form.Item>
+            <Form.Item name="removeSelfEdge" valuePropName="checked" initialValue={true}>
+              <Checkbox>Remove Self Edge</Checkbox>
+            </Form.Item>
+            <Form.Item label="Iterations" name="iterations" initialValue={10}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+          </div>
+        );
+      case 'lpa':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item label="Iterations" name="iterations" initialValue={10}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="isDirected" valuePropName="checked" initialValue={true}>
+              <Checkbox>Is Directed</Checkbox>
+            </Form.Item>
+            <Form.Item name="calcModularity" valuePropName="checked" initialValue={false}>
+              <Checkbox>Calc Modularity</Checkbox>
+            </Form.Item>
+          </div>
+        );
+      case 'hanp':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item label="Iterations" name="iterations" initialValue={10}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="isDirected" valuePropName="checked" initialValue={true}>
+              <Checkbox>Is Directed</Checkbox>
+            </Form.Item>
+            <Form.Item label="Preference" name="preference" initialValue={1}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item label="Hop Att" name="hopAtt" initialValue={0.1}>
+              <InputNumber style={{ width: '100%' }} />
+            </Form.Item>
+            <Form.Item name="calcModularity" valuePropName="checked" initialValue={false}>
+              <Checkbox>Calc Modularity</Checkbox>
+            </Form.Item>
+            <div className={styles.blockTitle}>权重</div>
+            <div style={{ background: '#f7f8fa', padding: '8px', borderRadius: '4px' }}>
+              <Row gutter={12} style={{ marginBottom: 8, color: '#888', fontSize: 12 }}>
+                <Col span={12}>边类型</Col>
+                <Col span={12}>权重</Col>
+              </Row>
+              <Row gutter={12} align="middle" style={{ marginBottom: 12 }}>
+                <Col span={12}>
+                  <span style={{ paddingLeft: 4 }}>follow</span>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name={['weights', 'follow']} initialValue="weight" noStyle>
+                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={12} align="middle">
+                <Col span={12}>
+                  <span style={{ paddingLeft: 4 }}>serve</span>
+                </Col>
+                <Col span={12}>
+                  <Form.Item name={['weights', 'serve']} initialValue="weight" noStyle>
+                    <Select options={[{ label: 'weight', value: 'weight' }]} style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
+          </div>
+        );
+      case 'wcc':
+        return (
+          <div className={styles.panelSection}>
+            <Form.Item name="isDirected" valuePropName="checked" initialValue={false}>
+              <Checkbox>Is Directed</Checkbox>
+            </Form.Item>
+            <Form.Item name="calcModularity" valuePropName="checked" initialValue={false}>
+              <Checkbox>Calc Modularity</Checkbox>
             </Form.Item>
           </div>
         );
