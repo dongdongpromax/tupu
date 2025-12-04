@@ -4,7 +4,7 @@ import { QuestionCircleOutlined, RightOutlined, SearchOutlined, LeftOutlined } f
 import styles from '../index.module.less';
 import { ALGO_CATEGORIES } from './graphAlgoConfig';
 
-const GraphAlgoPanel: React.FC<{}> = () => {
+const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
   const [currentAlgo, setCurrentAlgo] = useState<any>(null);
   const [form] = Form.useForm();
   const [searchText, setSearchText] = useState('');
@@ -143,13 +143,12 @@ const GraphAlgoPanel: React.FC<{}> = () => {
         
         <div style={{ flex: 1, overflowY: 'auto' }}>
           <Form form={form} layout="vertical">
-            <div style={{ marginBottom: 16, color: '#666', padding: '0 4px' }}>{currentAlgo.description}</div>
             {renderFormContent()}
           </Form>
         </div>
 
         <div className={styles.panelFooter} style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #f0f0f0', textAlign: 'right' }}>
-          <Button onClick={handleBack} style={{ marginRight: 8 }}>取消</Button>
+          <Button onClick={onCancel} style={{ marginRight: 8 }}>取消</Button>
           <Button type="primary" onClick={handleRun}>运行</Button>
         </div>
       </div>
@@ -157,7 +156,7 @@ const GraphAlgoPanel: React.FC<{}> = () => {
   }
 
   return (
-    <div className={styles.graphAlgoPanel}>
+    <div className={styles.graphAlgoPanel} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div style={{ padding: '0 0 12px 0' }}>
         <Input
           placeholder="路径"
@@ -167,7 +166,7 @@ const GraphAlgoPanel: React.FC<{}> = () => {
         />
       </div>
 
-      <div className={styles.algoList}>
+      <div className={styles.algoList} style={{ flex: 1, overflowY: 'auto' }}>
         {filteredCategories.map((category) => (
           <div key={category.key}>
             <div className={styles.algoCategoryTitle}>{category.title}</div>
@@ -184,6 +183,9 @@ const GraphAlgoPanel: React.FC<{}> = () => {
             ))}
           </div>
         ))}
+      </div>
+      <div className={styles.panelFooter} style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #f0f0f0', textAlign: 'right' }}>
+        <Button onClick={onCancel}>取消</Button>
       </div>
     </div>
   );
