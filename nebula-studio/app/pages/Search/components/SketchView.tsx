@@ -858,21 +858,39 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
     const snapshot = useCallback((name: string, remark: string) => {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const domtoimage = require('dom-to-image');
         const el = gvContainerRef.current;
         if (!el) return;
-        domtoimage.toPng(el, { bgcolor: '#FFFFFF' }).then((url: string) => {
+
+        const download = (url: string) => {
           const a = document.createElement('a');
           a.href = url;
           const fileName = remark ? `${name || 'snapshot'}-${remark}.png` : `${name || 'snapshot'}.png`;
           a.download = fileName;
           a.click();
+        };
+
+        const canvas = el.querySelector('canvas');
+        if (canvas) {
+          try {
+            const url = canvas.toDataURL('image/png');
+            download(url);
+            return;
+          } catch (e) {
+            console.warn('Canvas export failed, trying dom-to-image', e);
+          }
+        }
+
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const domtoimage = require('dom-to-image');
+        domtoimage.toPng(el, { bgcolor: '#FFFFFF' }).then(download).catch((error: any) => {
+          console.warn('Snapshot failed:', error);
+          message.error('导出图片失败');
         });
       } catch (error) {
         console.warn('Snapshot failed:', error);
+        message.error('导出图片失败');
       }
-    }, []);
+    }, [message]);
 
     const getThumbnail = useCallback(() => {
       return new Promise<string>((resolve, reject) => {
@@ -910,27 +928,34 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         if (type === 'png') {
           snapshot('export', '');
         } else {
-          const gv = gvRef.current;
-          if (!gv) return;
-          const { nodes, links } = gv.graphData();
-          let csv = 'Type,ID,Name,Source,Target\n';
-          nodes.forEach((n: any) => {
-            csv += `Node,${n.id},${n.name || ''},,\n`;
-          });
-          links.forEach((l: any) => {
-            const s = typeof l.source === 'object' ? l.source.id : l.source;
-            const t = typeof l.target === 'object' ? l.target.id : l.target;
-            csv += `Edge,${l.id},${l.label || ''},${s},${t}\n`;
-          });
-          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'graph_data.csv';
-          a.click();
+          try {
+            const gv = gvRef.current;
+            if (!gv) return;
+            const { nodes, links } = gv.graphData();
+            const escape = (str: string) => `"${(str || '').replace(/"/g, '""')}"`;
+
+            let csv = 'Type,ID,Name,Source,Target\n';
+            nodes.forEach((n: any) => {
+              csv += `Node,${escape(n.id)},${escape(n.name)},,\n`;
+            });
+            links.forEach((l: any) => {
+              const s = typeof l.source === 'object' ? l.source.id : l.source;
+              const t = typeof l.target === 'object' ? l.target.id : l.target;
+              csv += `Edge,${escape(l.id)},${escape(l.label)},${escape(s)},${escape(t)}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'graph_data.csv';
+            a.click();
+          } catch (e) {
+            console.warn('Export CSV failed:', e);
+            message.error('导出CSV失败');
+          }
         }
       },
-      [snapshot],
+      [snapshot, message],
     );
 
     const zoomIn = useCallback(() => {

@@ -290,7 +290,7 @@ const SearchToolbar: React.FC<{
                 <Button type="text" onClick={() => onExport('png')}>导出PNG</Button>
               </div>
             }
-            trigger="hover"
+            trigger="click"
           >
             <Button icon={<Icon type="icon-console-export" />} />
           </Popover>
