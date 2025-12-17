@@ -634,12 +634,17 @@ const SearchPage: React.FC = () => {
           onGetThumbnail={handleGetThumbnail}
         />
 
-        <SchemaPanel 
-          data={sketchModel.editor?.schema?.getData?.() || ({ nodes: [], lines: [] } as any)} 
-          onTagClick={(tag) => sketchViewRef.current?.selectByTag(tag)}
-          onEdgeClick={(type) => sketchViewRef.current?.selectByEdgeType(type)}
-          viewMode={viewMode}
-        />
+        {viewMode !== '3d' && (
+          <SchemaPanel 
+            data={sketchModel.editor?.schema?.getData?.() || ({ nodes: [], lines: [] } as any)} 
+            onTagClick={(tag) => {
+              sketchViewRef.current?.selectByTag(tag);
+            }}
+            onEdgeClick={(type) => {
+              sketchViewRef.current?.selectByEdgeType(type);
+            }}
+          />
+        )}
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ interface Props {
   };
   onTagClick?: (tag: string) => void;
   onEdgeClick?: (type: string) => void;
+  viewMode?: string;
 }
 
 const SchemaPanel: React.FC<Props> = ({ data, onTagClick, onEdgeClick }) => {

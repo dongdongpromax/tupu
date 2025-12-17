@@ -14,6 +14,8 @@ export interface ThreeViewHandle {
   zoomOut: () => void;
   fitView: () => void;
   reheat: () => void;
+  selectByTag: (tag: string) => void;
+  selectByEdgeType: (type: string) => void;
 }
 
 interface Props {
@@ -34,17 +36,19 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
     if (!el) return;
     const data = sketchModel.editor?.schema?.getData?.();
     const rect = el.getBoundingClientRect();
-    const nodes = (data?.nodes || []).map((n: any) => ({ id: n.uuid, name: n.name, color: n.fill }));
-    const links = (data?.lines || []).map((l: any) => ({ id: l.uuid, source: l.from, target: l.to, label: l.name }));
+    const nodes = (data?.nodes || []).map((n: any) => ({ id: n.uuid, name: n.name, color: n.fill, tag: n.tag }));
+    const links = (data?.lines || []).map((l: any) => ({ id: l.uuid, source: l.from, target: l.to, label: l.name, type: l.type }));
     const Graph3D = (ForceGraph3D as any)({ controlType: 'orbit' })(el);
     Graph3D.width(rect.width).height(rect.height);
     // Graph3D.nodeAutoColorBy('color');
     Graph3D.nodeLabel((n: any) => n.name || n.id);
-    Graph3D.linkColor(() => '#999999');
+    Graph3D.nodeColor((n: any) => n.color);
+    Graph3D.linkColor((l: any) => l.color || '#999999');
+    Graph3D.linkWidth((l: any) => l.width || 0.5);
     // Graph3D.linkDirectionalArrowLength(3);
     // Graph3D.linkDirectionalArrowRelPos(0.9);
     Graph3D.cooldownTicks(90);
-    Graph3D.backgroundColor('#ffffff');
+    Graph3D.backgroundColor('#000000');
     Graph3D.enableNodeDrag(true);
     Graph3D.nodeRelSize(3);
     // 节点右键：透传给上层用于统一显示菜单
@@ -146,6 +150,36 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
       const inst = instRef.current;
       if (!inst) return;
       inst.d3ReheatSimulation?.();
+    },
+    selectByTag: (tag: string) => {
+      const inst = instRef.current;
+      if (!inst) return;
+      const { nodes, links } = inst.graphData();
+      nodes.forEach((node: any) => {
+        const nodeTag = node.tag || node.name || 'default';
+        if (!node.originColor) node.originColor = node.color;
+        if (nodeTag === tag) {
+          node.color = node.originColor;
+        } else {
+          node.color = 'rgba(255,255,255,0.1)';
+        }
+      });
+      inst.graphData({ nodes, links });
+    },
+    selectByEdgeType: (type: string) => {
+      const inst = instRef.current;
+      if (!inst) return;
+      const { nodes, links } = inst.graphData();
+      links.forEach((link: any) => {
+        if (link.type === type) {
+          link.color = '#ff4d4f';
+          link.width = 2;
+        } else {
+          link.color = 'rgba(255,255,255,0.1)';
+          link.width = 0.5;
+        }
+      });
+      inst.graphData({ nodes, links });
     }
   }), []);
   return null;
