@@ -92,7 +92,6 @@ class TwoGraph {
       });
       Graph.linkVisibility(() => false);
     })
-      .d3AlphaDecay(0.01)
       .onZoomEnd(() => Graph.linkVisibility(() => true))
       .minZoom(0.1)
       .nodeVal((node) => {

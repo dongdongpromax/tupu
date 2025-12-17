@@ -49,6 +49,15 @@ interface Props {
   dataVersion?: number;
 }
 
+const cloneGraphData = (nodes: any[], links: any[]) => ({
+  nodes: nodes.map((n: any) => ({ ...n })),
+  links: links.map((l: any) => ({
+    ...l,
+    source: typeof l.source === 'object' ? l.source.id : l.source,
+    target: typeof l.target === 'object' ? l.target.id : l.target,
+  })),
+});
+
 const SketchView = forwardRef<SketchViewHandle, Props>(
   ({ editorRef, overlayRef, sketchModel, onEmptyData, onContextMenu, onSelectionChange, dataVersion }, ref) => {
     const { message } = App.useApp();
@@ -66,10 +75,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
-      const clone = {
-        nodes: nodes.map((n: any) => ({ ...n })),
-        links: links.map((l: any) => ({ ...l })),
-      };
+      const clone = cloneGraphData(nodes, links);
       historyRef.current.push(clone);
       if (historyRef.current.length > 20) historyRef.current.shift();
       redoStackRef.current = [];
@@ -305,7 +311,18 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           if (target.type === 'link') {
             const id = target.data?.id || target.data?.uuid;
             const newLinks = links.filter((l: any) => l.id !== id);
+            
+            // Lock nodes to prevent explosion
+            // nodes.forEach((n: any) => {
+            //   n.fx = n.x;
+            //   n.fy = n.y;
+            //   n.vx = 0;
+            //   n.vy = 0;
+            // });
+
             gv.graphData({ nodes, links: newLinks });
+            
+            // Stop simulation immediately
             return;
           } else {
             const id = target.data?.id || target.data?.uuid;
@@ -324,7 +341,17 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           return !nodesToRemove.has(s) && !nodesToRemove.has(t);
         });
         
+        // Lock remaining nodes to prevent explosion
+        // newNodes.forEach((n: any) => {
+        //   n.fx = n.x;
+        //   n.fy = n.y;
+        //   n.vx = 0;
+        //   n.vy = 0;
+        // });
+
         gv.graphData({ nodes: newNodes, links: newLinks });
+
+        // Stop simulation immediately
       },
       [pushHistory],
     );
@@ -702,10 +729,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const currentData = gv.graphData();
-      redoStackRef.current.push({
-        nodes: currentData.nodes.map((n: any) => ({ ...n })),
-        links: currentData.links.map((l: any) => ({ ...l })),
-      });
+      redoStackRef.current.push(cloneGraphData(currentData.nodes, currentData.links));
       const prevState = historyRef.current.pop();
       
       // Reset velocity to prevent jumping
@@ -717,8 +741,6 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       gv.graphData(prevState);
       
       // Stop simulation to keep restored positions stable
-      if (gv.d3AlphaTarget) gv.d3AlphaTarget(0); 
-      if (gv.d3VelocityDecay) gv.d3VelocityDecay(1);
 
       // Refresh visuals
       gv.nodeColor(gv.nodeColor());
@@ -733,10 +755,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const currentData = gv.graphData();
-      historyRef.current.push({
-        nodes: currentData.nodes.map((n: any) => ({ ...n })),
-        links: currentData.links.map((l: any) => ({ ...l })),
-      });
+      historyRef.current.push(cloneGraphData(currentData.nodes, currentData.links));
       const nextState = redoStackRef.current.pop();
       
        // Reset velocity
@@ -746,9 +765,6 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       gv.graphData(nextState);
-      
-      if (gv.d3AlphaTarget) gv.d3AlphaTarget(0);
-      if (gv.d3VelocityDecay) gv.d3VelocityDecay(1);
       
       gv.nodeColor(gv.nodeColor());
       gv.linkColor(gv.linkColor());
@@ -1413,13 +1429,6 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         gv.graphData({ nodes: nodesG, links: linksG });
         
         // Reset simulation params to ensure edges are rendered but nodes stay fixed
-         if (gv.d3AlphaTarget) gv.d3AlphaTarget(0);
-         if (gv.d3VelocityDecay) gv.d3VelocityDecay(0.07); // Default value
-         if (gv.d3Alpha) {
-            gv.d3Alpha(1); // Restart simulation to render edges
-            // Force a few ticks to update link positions immediately
-            for(let i=0; i<10; i++) gv.tickFrame(); 
-         }
       }
     }, [dataVersion, sketchModel.editor, pushHistory]);
     return null;

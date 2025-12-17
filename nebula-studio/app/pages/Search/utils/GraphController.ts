@@ -96,8 +96,7 @@ export class GraphController {
       this.gv.cooldownTime(0);
       
       // 2. 暂停当前模拟
-      if (this.gv.d3Alpha) this.gv.d3Alpha(0);
-
+      
       // 3. 预先锁定输入节点的位置
       nodes.forEach((n: any) => {
         if (n.x !== undefined && n.y !== undefined) {
@@ -141,21 +140,11 @@ export class GraphController {
       }
 
       // 6. 再次停止模拟
-      if (this.gv.d3Alpha) {
-        this.gv.d3Alpha(0);
-        this.gv.d3AlphaTarget(0);
-      }
-      if (this.gv.d3VelocityDecay) this.gv.d3VelocityDecay(1);
       
       // 7. 渲染一帧
       this.gv.tickFrame(); 
     } else {
       // 重启模拟
-      if (this.gv.d3Alpha) {
-        this.gv.d3Alpha(1);
-        this.gv.d3AlphaTarget(0);
-      }
-      if (this.gv.d3VelocityDecay) this.gv.d3VelocityDecay(0.07);
     }
   }
 
@@ -373,7 +362,6 @@ export class GraphController {
     if (!this.gv) return;
     
     // 记录当前 alpha 值，避免样式更新导致的模拟重置（防止点击时抖动）
-    const currentAlpha = this.gv.d3Alpha ? this.gv.d3Alpha() : 0;
 
     this.gv.nodeColor(this.gv.nodeColor());
     this.gv.linkColor(this.gv.linkColor())
@@ -382,13 +370,6 @@ export class GraphController {
       .linkDirectionalParticleSpeed(this.gv.linkDirectionalParticleSpeed());
       
     // 恢复 alpha 值
-    if (this.gv.d3Alpha) {
-       this.gv.d3Alpha(currentAlpha);
-       // 如果之前是静止的(alpha < 0.01)，需要手动渲染一帧以应用样式
-       if (currentAlpha < 0.01) {
-           this.gv.tickFrame();
-       }
-    }
   }
 
   // ================== 公共操作方法 ==================
