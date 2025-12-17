@@ -251,9 +251,9 @@ const SearchPage: React.FC = () => {
       { key: 'pathQuery', label: intl.get('search.pathQuery'), icon: 'icon-nav-findPath' },
       { key: 'propertyQuery', label: intl.get('search.propertyQuery'), icon: 'icon-nav-propertyView' },
       { key: 'graphAlgo', label: intl.get('search.graphAlgo'), icon: 'icon-nav-graphCalculation' },
-      { key: 'edgePropCalc', label: 'Edge Property', icon: 'icon-nav-propertyCalculation' },
-      { key: 'snapshot', label: 'Snapshot', icon: 'icon-snapshot-history' },
-      { key: 'graphSpace', label: 'Graph Space', icon: 'icon-nav-graphSpace' },
+      // { key: 'edgePropCalc', label: 'Edge Property', icon: 'icon-nav-propertyCalculation' },
+      // { key: 'snapshot', label: 'Snapshot', icon: 'icon-snapshot-history' },
+      // { key: 'graphSpace', label: 'Graph Space', icon: 'icon-nav-graphSpace' },
     ],
     [intl],
   );

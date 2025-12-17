@@ -6,7 +6,6 @@
 import React, { useEffect, useImperativeHandle, forwardRef, useCallback, useRef } from 'react';
 import { App } from 'antd';
 import ForceGraph from '@vesoft-inc/force-graph';
-import { v4 as uuidv4 } from 'uuid';
 
 export interface SketchViewHandle {
   applyOverview: (type?: string) => void;
@@ -82,598 +81,112 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const gv = gvRef.current;
         if (gv) {
           const t = type || 'circle';
-          const specials = new Set([
-            'force',
-            'dagre',
-            'dagre-lr',
-            'circle',
-            'grid',
-            'neural',
-            'radial',
-            'hierarchy',
-            'flow',
-            'arc',
-            'sankey',
-            'compactTree',
-            'indentTree',
-            'pack',
-            'org',
-            'mindMap',
-          ]);
-          if (specials.has(t)) {
-            const gen = (k: string) => {
-              if (k === 'force') {
-                const nodes = Array.from({ length: 15 }).map((_, i) => ({
-                  id: uuidv4(),
-                  label: `Node ${i + 1}`,
-                  name: `Node ${i + 1}`,
-                  type: 'Tag',
-                  properties: { id: i + 1 },
-                }));
-                const links = Array.from({ length: 20 }).map(() => {
-                  const s = nodes[Math.floor(Math.random() * nodes.length)];
-                  const t = nodes[Math.floor(Math.random() * nodes.length)];
-                  return {
-                    id: uuidv4(),
-                    label: 'Link',
-                    type: 'Edge',
-                    properties: {},
-                    source: s.id,
-                    target: t.id,
-                  };
-                });
-                return { nodes, links };
-              }
-              if (k === 'dagre') {
-                const root = uuidv4();
-                const l1 = [uuidv4(), uuidv4()];
-                const l2 = [uuidv4(), uuidv4(), uuidv4(), uuidv4()];
-                const nodes = [
-                  { id: root, label: 'Root', name: 'Root', type: 'Tag', properties: { level: 0 } },
-                  ...l1.map((id, i) => ({ id, label: `L1-${i}`, name: `L1-${i}`, type: 'Tag', properties: { level: 1 } })),
-                  ...l2.map((id, i) => ({ id, label: `L2-${i}`, name: `L2-${i}`, type: 'Tag', properties: { level: 2 } })),
-                ];
-                const links = [
-                  ...l1.map(id => ({ id: uuidv4(), label: 'to', type: 'Edge', properties: {}, source: root, target: id })),
-                  ...l2.map((id, i) => ({ id: uuidv4(), label: 'to', type: 'Edge', properties: {}, source: l1[i % 2], target: id })),
-                ];
-                return { nodes, links };
-              }
-              if (k === 'dagre-lr') {
-                const root = uuidv4();
-                const l1 = [uuidv4(), uuidv4()];
-                const l2 = [uuidv4(), uuidv4(), uuidv4(), uuidv4()];
-                const nodes = [
-                  { id: root, label: 'Start', name: 'Start', type: 'Tag', properties: { level: 0 } },
-                  ...l1.map((id, i) => ({ id, label: `Step1-${i}`, name: `Step1-${i}`, type: 'Tag', properties: { level: 1 } })),
-                  ...l2.map((id, i) => ({ id, label: `Step2-${i}`, name: `Step2-${i}`, type: 'Tag', properties: { level: 2 } })),
-                ];
-                const links = [
-                  ...l1.map(id => ({ id: uuidv4(), label: 'next', type: 'Edge', properties: {}, source: root, target: id })),
-                  ...l2.map((id, i) => ({ id: uuidv4(), label: 'next', type: 'Edge', properties: {}, source: l1[i % 2], target: id })),
-                ];
-                return { nodes, links };
-              }
-              if (k === 'circle') {
-                const n = 12;
-                const r = 200;
-                const nodes = Array.from({ length: n }).map((_, i) => {
-                  const angle = (i / n) * 2 * Math.PI;
-                  return {
-                    id: uuidv4(),
-                    label: `C${i}`,
-                    name: `C${i}`,
-                    type: 'Tag',
-                    properties: { idx: i },
-                    fx: Math.cos(angle) * r,
-                    fy: Math.sin(angle) * r,
-                  };
-                });
-                const links = nodes.map((node, i) => ({
-                  id: uuidv4(),
-                  label: 'ring',
-                  type: 'Edge',
-                  properties: {},
-                  source: node.id,
-                  target: nodes[(i + 1) % n].id,
-                }));
-                links.push({ id: uuidv4(), label: 'cross', type: 'Edge', properties: {}, source: nodes[0].id, target: nodes[6].id });
-                return { nodes, links };
-              }
-              if (k === 'grid') {
-                 const rows = 4;
-                 const cols = 5;
-                 const gap = 100;
-                 const nodes = [];
-                 for(let r=0; r<rows; r++) {
-                   for(let c=0; c<cols; c++) {
-                     nodes.push({
-                       id: uuidv4(),
-                       label: `G${r}-${c}`,
-                       name: `G${r}-${c}`,
-                       type: 'Tag',
-                       properties: { r, c },
-                       fx: c * gap - (cols*gap)/2,
-                       fy: r * gap - (rows*gap)/2,
-                     });
-                   }
-                 }
-                 const links = [];
-                 return { nodes, links };
-              }
-              if (k === 'neural') {
-                 const layers = [3, 5, 5, 2];
-                 const gapX = 150;
-                 const gapY = 60;
-                 const nodes: any[] = [];
-                 const layerNodes: any[] = [];
-                 layers.forEach((count, lIdx) => {
-                   const lNodes = [];
-                   for(let i=0; i<count; i++) {
-                      const id = uuidv4();
-                      const node = {
-                        id,
-                        label: `N${lIdx}-${i}`,
-                        name: `N${lIdx}-${i}`,
-                        type: 'Tag',
-                        properties: { layer: lIdx },
-                        fx: lIdx * gapX - (layers.length * gapX)/2,
-                        fy: i * gapY - (count * gapY)/2,
-                      };
-                      nodes.push(node);
-                      lNodes.push(node);
-                   }
-                   layerNodes.push(lNodes);
-                 });
-                 const links: any[] = [];
-                 for(let l=0; l<layers.length-1; l++) {
-                    const curr = layerNodes[l];
-                    const next = layerNodes[l+1];
-                    curr.forEach((src: any) => {
-                      next.forEach((tgt: any) => {
-                         links.push({
-                           id: uuidv4(),
-                           label: 'w',
-                           type: 'Edge',
-                           properties: { weight: Math.random().toFixed(2) },
-                           source: src.id,
-                           target: tgt.id,
-                         });
-                      });
-                    });
-                 }
-                 return { nodes, links };
-              }
-              if (k === 'radial') {
-                 const center = uuidv4();
-                 const nodes = [{ id: center, label: 'Center', name: 'Center', type: 'Tag', properties: {}, fx: 0, fy: 0 }];
-                 const r1 = 100;
-                 const n1 = 6;
-                 const r2 = 200;
-                 const n2 = 12;
-                 for(let i=0; i<n1; i++) {
-                    const angle = (i/n1)*2*Math.PI;
-                    nodes.push({
-                      id: uuidv4(),
-                      label: `R1-${i}`,
-                      name: `R1-${i}`,
-                      type: 'Tag',
-                      properties: {},
-                      fx: Math.cos(angle)*r1,
-                      fy: Math.sin(angle)*r1,
-                    });
-                 }
-                 for(let i=0; i<n2; i++) {
-                    const angle = (i/n2)*2*Math.PI;
-                    nodes.push({
-                      id: uuidv4(),
-                      label: `R2-${i}`,
-                      name: `R2-${i}`,
-                      type: 'Tag',
-                      properties: {},
-                      fx: Math.cos(angle)*r2,
-                      fy: Math.sin(angle)*r2,
-                    });
-                 }
-                 const links = nodes.slice(1).map(n => ({
-                    id: uuidv4(),
-                    label: 'ray',
-                    type: 'Edge',
-                    properties: {},
-                    source: center,
-                    target: n.id,
-                 }));
-                 return { nodes, links };
-              }
-
-              if (k === 'hierarchy') {
-                const root = uuidv4();
-                const a = uuidv4();
-                const b = uuidv4();
-                const c = uuidv4();
-                const a1 = uuidv4();
-                const a2 = uuidv4();
-                const b1 = uuidv4();
-                const b2 = uuidv4();
-                const c1 = uuidv4();
-                const c2 = uuidv4();
-                const nodes = [
-                  { id: root, label: '根', name: '根', type: 'Tag', properties: { label: '根' } },
-                  { id: a, label: 'A', name: 'A', type: 'Tag', properties: { label: 'A' } },
-                  { id: b, label: 'B', name: 'B', type: 'Tag', properties: { label: 'B' } },
-                  { id: c, label: 'C', name: 'C', type: 'Tag', properties: { label: 'C' } },
-                  { id: a1, label: 'A1', name: 'A1', type: 'Tag', properties: { label: 'A1' } },
-                  { id: a2, label: 'A2', name: 'A2', type: 'Tag', properties: { label: 'A2' } },
-                  { id: b1, label: 'B1', name: 'B1', type: 'Tag', properties: { label: 'B1' } },
-                  { id: b2, label: 'B2', name: 'B2', type: 'Tag', properties: { label: 'B2' } },
-                  { id: c1, label: 'C1', name: 'C1', type: 'Tag', properties: { label: 'C1' } },
-                  { id: c2, label: 'C2', name: 'C2', type: 'Tag', properties: { label: 'C2' } },
-                ];
-                const links = [
-                  { id: uuidv4(), label: '根-A', type: 'Edge', properties: {}, source: root, target: a },
-                  { id: uuidv4(), label: '根-B', type: 'Edge', properties: {}, source: root, target: b },
-                  { id: uuidv4(), label: '根-C', type: 'Edge', properties: {}, source: root, target: c },
-                  { id: uuidv4(), label: 'A-A1', type: 'Edge', properties: {}, source: a, target: a1 },
-                  { id: uuidv4(), label: 'A-A2', type: 'Edge', properties: {}, source: a, target: a2 },
-                  { id: uuidv4(), label: 'B-B1', type: 'Edge', properties: {}, source: b, target: b1 },
-                  { id: uuidv4(), label: 'B-B2', type: 'Edge', properties: {}, source: b, target: b2 },
-                  { id: uuidv4(), label: 'C-C1', type: 'Edge', properties: {}, source: c, target: c1 },
-                  { id: uuidv4(), label: 'C-C2', type: 'Edge', properties: {}, source: c, target: c2 },
-                ];
-                return { nodes, links };
-              }
-              if (k === 'flow') {
-                const s1 = uuidv4();
-                const s2 = uuidv4();
-                const s3 = uuidv4();
-                const s4 = uuidv4();
-                const s5 = uuidv4();
-                const alt1 = uuidv4();
-                const alt2 = uuidv4();
-                const nodes = [
-                  { id: s1, label: '开始', name: '开始', type: 'Tag', properties: { label: '开始' } },
-                  { id: s2, label: '步骤1', name: '步骤1', type: 'Tag', properties: { label: '步骤1' } },
-                  { id: s3, label: '步骤2', name: '步骤2', type: 'Tag', properties: { label: '步骤2' } },
-                  { id: s4, label: '步骤3', name: '步骤3', type: 'Tag', properties: { label: '步骤3' } },
-                  { id: s5, label: '结束', name: '结束', type: 'Tag', properties: { label: '结束' } },
-                  { id: alt1, label: '分支A', name: '分支A', type: 'Tag', properties: { label: '分支A' } },
-                  { id: alt2, label: '分支B', name: '分支B', type: 'Tag', properties: { label: '分支B' } },
-                ];
-                const links = [
-                  { id: uuidv4(), label: '开始-步骤1', type: 'Edge', properties: {}, source: s1, target: s2 },
-                  { id: uuidv4(), label: '步骤1-步骤2', type: 'Edge', properties: {}, source: s2, target: s3 },
-                  { id: uuidv4(), label: '步骤2-步骤3', type: 'Edge', properties: {}, source: s3, target: s4 },
-                  { id: uuidv4(), label: '步骤3-结束', type: 'Edge', properties: {}, source: s4, target: s5 },
-                  { id: uuidv4(), label: '步骤2-分支A', type: 'Edge', properties: {}, source: s3, target: alt1 },
-                  { id: uuidv4(), label: '步骤2-分支B', type: 'Edge', properties: {}, source: s3, target: alt2 },
-                ];
-                return { nodes, links };
-              }
-              if (k === 'arc') {
-                const ids = Array.from({ length: 8 }).map(() => uuidv4());
-                const nodes = ids.map((id, i) => ({
-                  id,
-                  label: `节点${i + 1}`,
-                  name: `节点${i + 1}`,
-                  type: 'Tag',
-                  properties: { label: `节点${i + 1}` },
-                }));
-                const links = [] as any[];
-                for (let i = 0; i < ids.length; i++) {
-                  links.push({
-                    id: uuidv4(),
-                    label: `连线${i + 1}`,
-                    type: 'Edge',
-                    properties: {},
-                    source: ids[i],
-                    target: ids[(i + 2) % ids.length],
-                  });
-                }
-                links.push({
-                  id: uuidv4(),
-                  label: '跨层连接',
-                  type: 'Edge',
-                  properties: {},
-                  source: ids[0],
-                  target: ids[4],
-                });
-                return { nodes, links };
-              }
-              if (k === 'sankey') {
-                const l1 = [uuidv4(), uuidv4()];
-                const l2 = [uuidv4(), uuidv4(), uuidv4()];
-                const l3 = [uuidv4()];
-                const nodes = [
-                  ...l1.map((id, i) => ({
-                    id,
-                    label: `源${i + 1}`,
-                    name: `源${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `源${i + 1}` },
-                  })),
-                  ...l2.map((id, i) => ({
-                    id,
-                    label: `中间${i + 1}`,
-                    name: `中间${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `中间${i + 1}` },
-                  })),
-                  ...l3.map((id, i) => ({
-                    id,
-                    label: `汇${i + 1}`,
-                    name: `汇${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `汇${i + 1}` },
-                  })),
-                ];
-                const links = [
-                  { id: uuidv4(), label: '流1', type: 'Edge', properties: { value: 8 }, source: l1[0], target: l2[0] },
-                  { id: uuidv4(), label: '流2', type: 'Edge', properties: { value: 5 }, source: l1[0], target: l2[1] },
-                  { id: uuidv4(), label: '流3', type: 'Edge', properties: { value: 3 }, source: l1[1], target: l2[1] },
-                  { id: uuidv4(), label: '流4', type: 'Edge', properties: { value: 6 }, source: l1[1], target: l2[2] },
-                  { id: uuidv4(), label: '流5', type: 'Edge', properties: { value: 10 }, source: l2[0], target: l3[0] },
-                  { id: uuidv4(), label: '流6', type: 'Edge', properties: { value: 4 }, source: l2[1], target: l3[0] },
-                  { id: uuidv4(), label: '流7', type: 'Edge', properties: { value: 7 }, source: l2[2], target: l3[0] },
-                ];
-                return { nodes, links };
-              }
-              if (k === 'radial') {
-                const center = uuidv4();
-                const rays = Array.from({ length: 10 }).map(() => uuidv4());
-                const nodes = [
-                  { id: center, label: '中心', name: '中心', type: 'Tag', properties: { label: '中心' } },
-                  ...rays.map((id, i) => ({
-                    id,
-                    label: `射线${i + 1}`,
-                    name: `射线${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `射线${i + 1}` },
-                  })),
-                ];
-                const links = rays.map((id) => ({
-                  id: uuidv4(),
-                  label: '连接',
-                  type: 'Edge',
-                  properties: {},
-                  source: center,
-                  target: id,
-                }));
-                return { nodes, links };
-              }
-              if (k === 'compactTree') {
-                const ids = Array.from({ length: 15 }).map(() => uuidv4());
-                const nodes = ids.map((id, i) => ({
-                  id,
-                  label: `T${i + 1}`,
-                  name: `T${i + 1}`,
-                  type: 'Tag',
-                  properties: { label: `T${i + 1}` },
-                }));
-                const links = [] as any[];
-                for (let i = 0; i < 7; i++) {
-                  const left = 2 * i + 1;
-                  const right = 2 * i + 2;
-                  if (left < ids.length)
-                    links.push({
-                      id: uuidv4(),
-                      label: 'L',
-                      type: 'Edge',
-                      properties: {},
-                      source: ids[i],
-                      target: ids[left],
-                    });
-                  if (right < ids.length)
-                    links.push({
-                      id: uuidv4(),
-                      label: 'R',
-                      type: 'Edge',
-                      properties: {},
-                      source: ids[i],
-                      target: ids[right],
-                    });
-                }
-                return { nodes, links };
-              }
-              if (k === 'indentTree') {
-                const ids = Array.from({ length: 10 }).map(() => uuidv4());
-                const nodes = ids.map((id, i) => ({
-                  id,
-                  label: `层级${i + 1}`,
-                  name: `层级${i + 1}`,
-                  type: 'Tag',
-                  properties: { label: `层级${i + 1}` },
-                }));
-                const links = ids.slice(1).map((id, i) => ({
-                  id: uuidv4(),
-                  label: '下一层',
-                  type: 'Edge',
-                  properties: {},
-                  source: ids[i],
-                  target: id,
-                }));
-                return { nodes, links };
-              }
-              if (k === 'pack') {
-                const root = uuidv4();
-                const cA = uuidv4();
-                const cB = uuidv4();
-                const aMembers = Array.from({ length: 6 }).map(() => uuidv4());
-                const bMembers = Array.from({ length: 5 }).map(() => uuidv4());
-                const nodes = [
-                  { id: root, label: '集群', name: '集群', type: 'Tag', properties: { label: '集群' } },
-                  { id: cA, label: 'A组', name: 'A组', type: 'Tag', properties: { label: 'A组' } },
-                  { id: cB, label: 'B组', name: 'B组', type: 'Tag', properties: { label: 'B组' } },
-                  ...aMembers.map((id, i) => ({
-                    id,
-                    label: `A${i + 1}`,
-                    name: `A${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `A${i + 1}` },
-                  })),
-                  ...bMembers.map((id, i) => ({
-                    id,
-                    label: `B${i + 1}`,
-                    name: `B${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `B${i + 1}` },
-                  })),
-                ];
-                const links = [
-                  { id: uuidv4(), label: '集群-A组', type: 'Edge', properties: {}, source: root, target: cA },
-                  { id: uuidv4(), label: '集群-B组', type: 'Edge', properties: {}, source: root, target: cB },
-                  ...aMembers.map((m) => ({
-                    id: uuidv4(),
-                    label: 'A组成员',
-                    type: 'Edge',
-                    properties: {},
-                    source: cA,
-                    target: m,
-                  })),
-                  ...bMembers.map((m) => ({
-                    id: uuidv4(),
-                    label: 'B组成员',
-                    type: 'Edge',
-                    properties: {},
-                    source: cB,
-                    target: m,
-                  })),
-                ];
-                return { nodes, links };
-              }
-              if (k === 'org') {
-                const boss = uuidv4();
-                const dept1 = uuidv4();
-                const dept2 = uuidv4();
-                const e1 = uuidv4();
-                const e2 = uuidv4();
-                const e3 = uuidv4();
-                const e4 = uuidv4();
-                const nodes = [
-                  { id: boss, label: '总经理', name: '总经理', type: 'Tag', properties: { label: '总经理' } },
-                  { id: dept1, label: '技术部', name: '技术部', type: 'Tag', properties: { label: '技术部' } },
-                  { id: dept2, label: '运营部', name: '运营部', type: 'Tag', properties: { label: '运营部' } },
-                  { id: e1, label: '前端', name: '前端', type: 'Tag', properties: { label: '前端' } },
-                  { id: e2, label: '后端', name: '后端', type: 'Tag', properties: { label: '后端' } },
-                  { id: e3, label: '市场', name: '市场', type: 'Tag', properties: { label: '市场' } },
-                  { id: e4, label: '客服', name: '客服', type: 'Tag', properties: { label: '客服' } },
-                ];
-                const links = [
-                  { id: uuidv4(), label: '领导-技术部', type: 'Edge', properties: {}, source: boss, target: dept1 },
-                  { id: uuidv4(), label: '领导-运营部', type: 'Edge', properties: {}, source: boss, target: dept2 },
-                  { id: uuidv4(), label: '技术部-前端', type: 'Edge', properties: {}, source: dept1, target: e1 },
-                  { id: uuidv4(), label: '技术部-后端', type: 'Edge', properties: {}, source: dept1, target: e2 },
-                  { id: uuidv4(), label: '运营部-市场', type: 'Edge', properties: {}, source: dept2, target: e3 },
-                  { id: uuidv4(), label: '运营部-客服', type: 'Edge', properties: {}, source: dept2, target: e4 },
-                ];
-                return { nodes, links };
-              }
-              if (k === 'mindMap') {
-                const center = uuidv4();
-                const cats = ['需求', '设计', '实现', '测试'].map(() => uuidv4());
-                const sub1 = Array.from({ length: 3 }).map(() => uuidv4());
-                const sub2 = Array.from({ length: 3 }).map(() => uuidv4());
-                const sub3 = Array.from({ length: 3 }).map(() => uuidv4());
-                const sub4 = Array.from({ length: 3 }).map(() => uuidv4());
-                const nodes = [
-                  { id: center, label: '主题', name: '主题', type: 'Tag', properties: { label: '主题' } },
-                  { id: cats[0], label: '需求', name: '需求', type: 'Tag', properties: { label: '需求' } },
-                  { id: cats[1], label: '设计', name: '设计', type: 'Tag', properties: { label: '设计' } },
-                  { id: cats[2], label: '实现', name: '实现', type: 'Tag', properties: { label: '实现' } },
-                  { id: cats[3], label: '测试', name: '测试', type: 'Tag', properties: { label: '测试' } },
-                  ...sub1.map((id, i) => ({
-                    id,
-                    label: `需${i + 1}`,
-                    name: `需${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `需${i + 1}` },
-                  })),
-                  ...sub2.map((id, i) => ({
-                    id,
-                    label: `设${i + 1}`,
-                    name: `设${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `设${i + 1}` },
-                  })),
-                  ...sub3.map((id, i) => ({
-                    id,
-                    label: `实${i + 1}`,
-                    name: `实${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `实${i + 1}` },
-                  })),
-                  ...sub4.map((id, i) => ({
-                    id,
-                    label: `测${i + 1}`,
-                    name: `测${i + 1}`,
-                    type: 'Tag',
-                    properties: { label: `测${i + 1}` },
-                  })),
-                ];
-                const links = [
-                  { id: uuidv4(), label: '中心-需求', type: 'Edge', properties: {}, source: center, target: cats[0] },
-                  { id: uuidv4(), label: '中心-设计', type: 'Edge', properties: {}, source: center, target: cats[1] },
-                  { id: uuidv4(), label: '中心-实现', type: 'Edge', properties: {}, source: center, target: cats[2] },
-                  { id: uuidv4(), label: '中心-测试', type: 'Edge', properties: {}, source: center, target: cats[3] },
-                  ...sub1.map((id) => ({
-                    id: uuidv4(),
-                    label: '需求-子项',
-                    type: 'Edge',
-                    properties: {},
-                    source: cats[0],
-                    target: id,
-                  })),
-                  ...sub2.map((id) => ({
-                    id: uuidv4(),
-                    label: '设计-子项',
-                    type: 'Edge',
-                    properties: {},
-                    source: cats[1],
-                    target: id,
-                  })),
-                  ...sub3.map((id) => ({
-                    id: uuidv4(),
-                    label: '实现-子项',
-                    type: 'Edge',
-                    properties: {},
-                    source: cats[2],
-                    target: id,
-                  })),
-                  ...sub4.map((id) => ({
-                    id: uuidv4(),
-                    label: '测试-子项',
-                    type: 'Edge',
-                    properties: {},
-                    source: cats[3],
-                    target: id,
-                  })),
-                ];
-                return { nodes, links };
-              }
-              return { nodes: [], links: [] };
-            };
-          const data = gen(t);
-          // gv.clearAll();
-          // gv.addGraph({ nodes: data.nodes, links: data.links });
-          gv.graphData(data);
           
-          if (['hierarchy', 'flow', 'org', 'mindMap', 'compactTree', 'indentTree', 'sankey', 'dagre'].includes(t)) {
-            gv.dagMode('td');
+          // Get current data
+          const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
+          
+          // Map to graph nodes/links
+          const nodes = (d.nodes || []).map((n: any) => ({
+            id: n.uuid,
+            label: n.name,
+            name: n.name,
+            type: 'Tag',
+            properties: { label: n.name },
+            color: n.fill,
+            fill: n.fill,
+            strokeColor: n.strokeColor,
+            val: n.val || 5,
+            fx: null, 
+            fy: null,
+          }));
+          
+          const links = (d.lines || []).map((l: any) => ({
+            id: l.uuid,
+            label: l.name,
+            type: 'Edge',
+            properties: {},
+            source: l.from,
+            target: l.to,
+          }));
+
+          // Reset dagMode by default
+          gv.dagMode(null);
+
+          if (t === 'force') {
+             gv.graphData({ nodes, links });
+             gv.numDimensions(2); 
+             gv.d3ReheatSimulation();
+          } else if (t === 'dagre') {
+             gv.graphData({ nodes, links });
+             gv.dagMode('td');
+             gv.numDimensions(2);
           } else if (t === 'dagre-lr') {
-            gv.dagMode('lr');
+             gv.graphData({ nodes, links });
+             gv.dagMode('lr');
+             gv.numDimensions(2);
+          } else if (t === 'circle') {
+             const n = nodes.length;
+             const r = 200 + n * 5; 
+             nodes.forEach((node: any, i: number) => {
+               const angle = (i / n) * 2 * Math.PI;
+               node.fx = Math.cos(angle) * r;
+               node.fy = Math.sin(angle) * r;
+             });
+             gv.graphData({ nodes, links });
+             gv.numDimensions(2);
+          } else if (t === 'grid') {
+             const n = nodes.length;
+             const cols = Math.ceil(Math.sqrt(n));
+             const rows = Math.ceil(n / cols);
+             const gap = 150;
+             nodes.forEach((node: any, i: number) => {
+               const c = i % cols;
+               const r = Math.floor(i / cols);
+               node.fx = c * gap - (cols * gap) / 2;
+               node.fy = r * gap - (rows * gap) / 2;
+             });
+             gv.graphData({ nodes, links });
+             gv.numDimensions(2);
+          } else if (t === 'neural') {
+             const layers = 4; 
+             const nodesPerLayer = Math.ceil(nodes.length / layers);
+             const gapX = 200;
+             const gapY = 80;
+             nodes.forEach((node: any, i: number) => {
+               const l = Math.floor(i / nodesPerLayer);
+               const idxInLayer = i % nodesPerLayer;
+               node.fx = l * gapX - ((layers-1) * gapX) / 2;
+               node.fy = idxInLayer * gapY - ((nodesPerLayer-1) * gapY) / 2;
+             });
+             gv.graphData({ nodes, links });
+             gv.numDimensions(2);
+          } else if (t === 'radial') {
+             if (nodes.length > 0) {
+                nodes[0].fx = 0;
+                nodes[0].fy = 0;
+                const others = nodes.slice(1);
+                const rings = 3;
+                const perRing = Math.ceil(others.length / rings);
+                const baseR = 150;
+                others.forEach((node: any, i: number) => {
+                   const ringIdx = Math.floor(i / perRing);
+                   const idxInRing = i % perRing;
+                   const r = baseR * (ringIdx + 1);
+                   const angle = (idxInRing / perRing) * 2 * Math.PI;
+                   node.fx = Math.cos(angle) * r;
+                   node.fy = Math.sin(angle) * r;
+                });
+             }
+             gv.graphData({ nodes, links });
+             gv.numDimensions(2);
           } else {
-            gv.dagMode(null);
+             gv.graphData({ nodes, links });
+             gv.numDimensions(2);
           }
-          gv.numDimensions(2); // re-heat
-          return;
         }
-        
-        // For other layouts or if not in specials list
-        gv.dagMode(null);
-        gv.numDimensions(2);
-      }
-    },
-    [sketchModel.editor, editorRef.current],
-  );
+      },
+      [sketchModel.editor],
+    );
 
     const applyNormal = useCallback(() => {
       const gv = gvRef.current;
@@ -1871,10 +1384,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             color: n.fill,
             fill: n.fill,
             strokeColor: n.strokeColor,
-            ...(pos || {}),
-            // Fix position to prevent diffusion
-            fx: pos ? pos.x : undefined,
-            fy: pos ? pos.y : undefined,
+            x: pos ? pos.x : undefined,
+            y: pos ? pos.y : undefined,
+            fx: pos ? pos.fx : undefined,
+            fy: pos ? pos.fy : undefined,
           };
         });
         

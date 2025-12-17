@@ -241,7 +241,7 @@ services:
       retries: 3
       start_period: 20s
     ports:
-      - "9669:9669"
+      - "9670:9669"
       - 19669
       - 19670
     volumes:

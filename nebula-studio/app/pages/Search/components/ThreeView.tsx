@@ -6,7 +6,6 @@
 import React, { useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
 import ForceGraph3D from '3d-force-graph';
 import * as THREE from 'three';
-import SpriteText from 'three-spritetext';
 
 export interface ThreeViewHandle {
   applyOverview: (type?: string) => void;
@@ -39,51 +38,21 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
     const links = (data?.lines || []).map((l: any) => ({ id: l.uuid, source: l.from, target: l.to, label: l.name }));
     const Graph3D = (ForceGraph3D as any)({ controlType: 'orbit' })(el);
     Graph3D.width(rect.width).height(rect.height);
-    Graph3D.nodeAutoColorBy('color');
-    Graph3D.nodeLabel('name');
+    // Graph3D.nodeAutoColorBy('color');
+    Graph3D.nodeLabel((n: any) => n.name || n.id);
     Graph3D.linkColor(() => '#999999');
-    Graph3D.linkDirectionalArrowLength(3);
-    Graph3D.linkDirectionalArrowRelPos(0.9);
+    // Graph3D.linkDirectionalArrowLength(3);
+    // Graph3D.linkDirectionalArrowRelPos(0.9);
     Graph3D.cooldownTicks(90);
     Graph3D.backgroundColor('#ffffff');
     Graph3D.enableNodeDrag(true);
-    Graph3D.nodeRelSize(12);
+    Graph3D.nodeRelSize(3);
     // 节点右键：透传给上层用于统一显示菜单
     Graph3D.onNodeRightClick((node: any, ev: MouseEvent) => {
       ev.preventDefault();
       ev.stopPropagation();
       onNodeRightClick(node, ev);
     });
-    Graph3D.nodeThreeObject((n: any) => {
-      const sprite = new (SpriteText as any)(n.name || n.id);
-      sprite.color = '#000000';
-      sprite.textHeight = 5;
-      sprite.fontFace = 'Arial';
-      if ((sprite as any).material) {
-        (sprite as any).material.depthWrite = false;
-        (sprite as any).material.depthTest = false;
-      }
-      const r = Graph3D.nodeRelSize ? Graph3D.nodeRelSize() : 12;
-      sprite.position.set(0, r + 6, 0);
-      return sprite;
-    });
-    Graph3D.nodeThreeObjectExtend(true);
-    Graph3D.linkThreeObject((l: any) => {
-      const sprite = new (SpriteText as any)(l.label || '');
-      sprite.color = '#000000';
-      sprite.textHeight = 3;
-      sprite.fontFace = 'Arial';
-      if ((sprite as any).material) {
-        (sprite as any).material.depthWrite = false;
-        (sprite as any).material.depthTest = false;
-      }
-      return sprite;
-    });
-    Graph3D.linkPositionUpdate((sprite: any, { start, end }: any) => {
-      const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2, z: (start.z + end.z) / 2 };
-      sprite.position.set(middle.x, middle.y + 2, middle.z);
-    });
-    Graph3D.linkThreeObjectExtend(true);
     Graph3D.graphData({ nodes, links });
     Graph3D.enableNavigationControls(true);
     const ctrl: any = Graph3D.controls?.();
