@@ -8,7 +8,7 @@ import ForceGraph3D from '3d-force-graph';
 import * as THREE from 'three';
 
 export interface ThreeViewHandle {
-  applyOverview: (type?: string) => void;
+  applyOverview: (type?: string, params?: { maxNodes: number; maxEdges: number }) => void;
   applyNormal: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
@@ -22,12 +22,13 @@ interface Props {
   threeRef: React.RefObject<HTMLDivElement>;
   sketchModel: any;
   viewMode: '2d' | '3d' | 'overview';
+  quality: 'normal' | 'high';
   dataVersion: number;
   onReady: (inst: any) => void;
   onNodeRightClick: (node: any, ev: MouseEvent) => void;
 }
 
-const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, viewMode, dataVersion, onReady, onNodeRightClick }, ref) => {
+const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, viewMode, quality, dataVersion, onReady, onNodeRightClick }, ref) => {
   // ForceGraph3D 实例引用
   const instRef = useRef<any>(null);
   useEffect(() => {
@@ -36,21 +37,63 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
     if (!el) return;
     const data = sketchModel.editor?.schema?.getData?.();
     const rect = el.getBoundingClientRect();
-    const nodes = (data?.nodes || []).map((n: any) => ({ id: n.uuid, name: n.name, color: n.fill, tag: n.tag }));
+    const nodes = (data?.nodes || []).map((n: any) => ({ 
+      ...n, 
+      id: n.uuid, 
+      name: n.name, 
+      color: n.fill, 
+      tag: n.tag || 'node' 
+    }));
     const links = (data?.lines || []).map((l: any) => ({ id: l.uuid, source: l.from, target: l.to, label: l.name, type: l.type }));
     const Graph3D = (ForceGraph3D as any)({ controlType: 'orbit' })(el);
     Graph3D.width(rect.width).height(rect.height);
-    // Graph3D.nodeAutoColorBy('color');
-    Graph3D.nodeLabel((n: any) => n.name || n.id);
+    
+    // Config based on quality
+    if (quality === 'high') {
+      Graph3D.nodeRelSize(4)
+        .nodeResolution(32)
+        .linkWidth(1)
+        .linkResolution(24)
+        .linkDirectionalArrowLength(3)
+        .linkDirectionalArrowRelPos(1);
+    } else {
+      Graph3D.nodeRelSize(3)
+        .nodeResolution(8)
+        .linkWidth(0.5)
+        .linkResolution(6);
+    }
+
+    Graph3D.nodeLabel((n: any) => {
+      const tag = n.tag || 'node';
+      const properties = n.properties || [];
+      const propsHtml = properties.map((p: any) => `<div>${tag}.${p.name}: "${p.value}"</div>`).join('');
+      
+      return `
+        <div style="
+          padding: 8px 12px; 
+          background: rgba(0, 0, 0, 0.75); 
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          border-radius: 4px; 
+          color: #fff; 
+          font-size: 12px;
+          line-height: 1.6;
+          pointer-events: none;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        ">
+          <div style="font-weight: bold; border-bottom: 1px solid rgba(255,255,255,0.2); margin-bottom: 4px; padding-bottom: 2px;">点详情</div>
+          <div style="color: #1890ff; font-weight: bold;">${tag}</div>
+          <div>vid: "${n.id}"</div>
+          ${propsHtml}
+        </div>
+      `;
+    });
     Graph3D.nodeColor((n: any) => n.color);
     Graph3D.linkColor((l: any) => l.color || '#999999');
-    Graph3D.linkWidth((l: any) => l.width || 0.5);
     // Graph3D.linkDirectionalArrowLength(3);
     // Graph3D.linkDirectionalArrowRelPos(0.9);
     Graph3D.cooldownTicks(90);
     Graph3D.backgroundColor('#000000');
     Graph3D.enableNodeDrag(true);
-    Graph3D.nodeRelSize(3);
     // 节点右键：透传给上层用于统一显示菜单
     Graph3D.onNodeRightClick((node: any, ev: MouseEvent) => {
       ev.preventDefault();
@@ -63,15 +106,15 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
     if (ctrl) {
       ctrl.enablePan = true;
       ctrl.enableZoom = true;
-      ctrl.enableRotate = false;
+      ctrl.enableRotate = true; // 启用旋转
       ctrl.screenSpacePanning = true;
       ctrl.enableDamping = true;
       ctrl.dampingFactor = 0.08;
       ctrl.panSpeed = 0.8;
       if (ctrl.mouseButtons) {
         ctrl.mouseButtons = {
-          LEFT: (THREE as any).MOUSE.PAN,
-          RIGHT: (THREE as any).MOUSE.ROTATE,
+          LEFT: (THREE as any).MOUSE.ROTATE, // 左键旋转
+          RIGHT: (THREE as any).MOUSE.PAN,   // 右键移动
           MIDDLE: (THREE as any).MOUSE.DOLLY,
         };
       }
@@ -88,11 +131,42 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
     return () => {
       Graph3D && Graph3D._destructor && Graph3D._destructor();
     };
-  }, [viewMode, dataVersion, sketchModel.editor]);
+  }, [viewMode, quality, dataVersion, sketchModel.editor]);
+
+  const data = sketchModel.editor?.schema?.getData?.();
+  const nodeCount = data?.nodes?.length || 0;
+  const edgeCount = data?.lines?.length || 0;
+
   useImperativeHandle(ref, () => ({
-    applyOverview: (type?: string) => {
+    applyOverview: (type?: string, params?: { maxNodes: number; maxEdges: number }) => {
       const inst = instRef.current;
       if (!inst) return;
+      const data = sketchModel.editor?.schema?.getData?.();
+      
+      let rawNodes = data?.nodes || [];
+      let rawLines = data?.lines || [];
+
+      if (params) {
+        if (params.maxNodes && rawNodes.length > params.maxNodes) {
+          rawNodes = rawNodes.slice(0, params.maxNodes);
+          const nodeIds = new Set(rawNodes.map((n: any) => n.uuid));
+          rawLines = rawLines.filter((l: any) => nodeIds.has(l.from) && nodeIds.has(l.to));
+        }
+        if (params.maxEdges && rawLines.length > params.maxEdges) {
+          rawLines = rawLines.slice(0, params.maxEdges);
+        }
+      }
+
+      const nodes = rawNodes.map((n: any) => ({ 
+        ...n,
+        id: n.uuid, 
+        name: n.name, 
+        color: n.fill, 
+        tag: n.tag || 'node' 
+      }));
+      const links = rawLines.map((l: any) => ({ id: l.uuid, source: l.from, target: l.to, label: l.name, type: l.type }));
+      inst.graphData({ nodes, links });
+      
       const gd: any = inst.graphData();
       if ((type || 'sphere') === 'grid3d') {
         const n = gd.nodes.length || 1;
@@ -182,7 +256,40 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
       inst.graphData({ nodes, links });
     }
   }), []);
-  return null;
+
+  if (viewMode !== '3d') return null;
+
+  return (
+    <div 
+      style={{ 
+        position: 'absolute', 
+        top: 80, 
+        right: 20, 
+        color: '#fff', 
+        backgroundColor: 'rgba(0,0,0,0.6)', 
+        padding: '12px 16px', 
+        borderRadius: '4px',
+        pointerEvents: 'none',
+        zIndex: 1000,
+        fontSize: '14px',
+        lineHeight: '1.8',
+        border: '1px solid rgba(255,255,255,0.2)',
+        boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
+      }}
+    >
+      <div style={{ fontWeight: 'bold', borderBottom: '1px solid rgba(255,255,255,0.2)', marginBottom: '8px', paddingBottom: '4px' }}>
+        提示：鼠标左键 旋转 | 鼠标右键 移动
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', minWidth: '120px' }}>
+        <span>节点：</span>
+        <span style={{ color: '#1890ff', fontWeight: 'bold' }}>{nodeCount}</span>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', minWidth: '120px' }}>
+        <span>边：</span>
+        <span style={{ color: '#1890ff', fontWeight: 'bold' }}>{edgeCount}</span>
+      </div>
+    </div>
+  );
 });
 
 export default ThreeView;

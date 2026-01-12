@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Segmented, Tooltip, App, Input, Popover, InputNumber, Checkbox, Space, Divider } from 'antd';
+import { Button, Segmented, Tooltip, App, Input, Popover, InputNumber, Checkbox, Space, Divider, Select } from 'antd';
 import Icon from '@app/components/Icon';
 import styles from '../index.module.less';
 
@@ -8,7 +8,7 @@ const SearchToolbar: React.FC<{
   viewMode: '2d' | '3d' | 'overview';
   layout: string;
   onViewChange: (val: string | number) => void;
-  onOverview: () => void;
+  onOverview: (params?: { maxNodes: number; maxEdges: number }) => void;
   onLayoutChange: (val: string) => void;
   onReheat?: () => void;
   onSetNodeSizeByWeight: () => void;
@@ -28,8 +28,8 @@ const SearchToolbar: React.FC<{
   onSearch: (value: string) => void;
   onSnapshot: (name: string, remark: string) => void;
   onExport: (type: 'csv' | 'png') => void;
-  onToggleParticles: (enable: boolean) => void;
-  particlesEnabled: boolean;
+  quality: 'normal' | 'high';
+  onQualityChange: (val: 'normal' | 'high') => void;
   hasSelection: boolean;
   hasMultiSelection: boolean;
   canUndo: boolean;
@@ -54,14 +54,14 @@ const SearchToolbar: React.FC<{
   onHideOthers,
   onUndo,
   onRedo,
-  onSearch,
-  onSnapshot,
-  onExport,
-  onToggleParticles,
-  particlesEnabled,
-  hasSelection,
-  hasMultiSelection,
-  canUndo,
+  onSearch, 
+  onSnapshot, 
+  onExport, 
+  quality,
+  onQualityChange,
+  hasSelection, 
+  hasMultiSelection, 
+  canUndo, 
   canRedo
 }) => {
   const { message } = App.useApp();
@@ -70,6 +70,58 @@ const SearchToolbar: React.FC<{
   const [snapshotOpen, setSnapshotOpen] = useState(false);
   const [snapshotParams, setSnapshotParams] = useState({ name: '', remark: '' });
   const [searchValue, setSearchValue] = useState('');
+  const [birdViewOpen, setBirdViewOpen] = useState(false);
+  const [birdViewParams, setBirdViewParams] = useState({ maxNodes: 20000, maxEdges: 2000 });
+
+  const renderBirdViewContent = () => (
+    <div style={{ padding: 12, width: 240 }}>
+      <div style={{ fontWeight: 'bold', marginBottom: 12, fontSize: 16 }}>鸟瞰设置</div>
+      <Space direction="vertical" style={{ width: '100%' }} size={16}>
+        <div>
+          <div style={{ marginBottom: 8 }}>最大节点数</div>
+          <InputNumber 
+            style={{ width: '100%' }}
+            value={birdViewParams.maxNodes}
+            min={1}
+            onChange={val => setBirdViewParams({ ...birdViewParams, maxNodes: val || 20000 })}
+          />
+        </div>
+        <div>
+          <div style={{ marginBottom: 8 }}>最大边数</div>
+          <InputNumber 
+            style={{ width: '100%' }}
+            value={birdViewParams.maxEdges}
+            min={1}
+            onChange={val => setBirdViewParams({ ...birdViewParams, maxEdges: val || 2000 })}
+          />
+        </div>
+        <div style={{ color: '#8c8c8c', fontSize: 12, display: 'flex', alignItems: 'flex-start', gap: 4 }}>
+          <span>© 注意：设置过大的最大边数或最大点数可能会导致浏览器崩溃</span>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Button 
+            style={{ flex: 1 }}
+            onClick={() => {
+              onOverview(); // This will toggle it off if it was on
+              setBirdViewOpen(false);
+            }}
+          >
+            取消鸟瞰
+          </Button>
+          <Button 
+            type="primary" 
+            style={{ flex: 1 }}
+            onClick={() => {
+              onOverview(birdViewParams);
+              setBirdViewOpen(false);
+            }}
+          >
+            确认
+          </Button>
+        </div>
+      </Space>
+    </div>
+  );
 
   const renderNStepContent = () => (
     <div style={{ padding: 8, width: 200 }}>
@@ -154,15 +206,37 @@ const SearchToolbar: React.FC<{
           {/* Layout & View Controls */}
           <div className={styles.toolGroup}>
             <span className={styles.toolLabel}>{intl.get('search.overview')}</span>
-            <Tooltip title="全局概览 (Fit View)">
-              <Button icon={<Icon type="icon-topbar-BirdView" />} onClick={onOverview} disabled={viewMode === '2d'} />
-            </Tooltip>
-            {viewMode === '3d' && (
-              <Button type="link" onClick={onReheat} style={{ color: '#2f3a4a', padding: 0 }}>
-                重新受力
-              </Button>
-            )}
-          </div>
+            <Popover
+              content={renderBirdViewContent()}
+              trigger="click"
+              open={birdViewOpen}
+              onOpenChange={setBirdViewOpen}
+              placement="bottomLeft"
+            >
+               <Tooltip title="鸟瞰图 (Overview)">
+                 <Button icon={<Icon type="icon-topbar-BirdView" />} />
+               </Tooltip>
+             </Popover>
+             
+             {viewMode === '3d' && (
+               <>
+                 <span className={styles.toolLabel} style={{ marginLeft: 8 }}>画质:</span>
+                 <Select
+                   size="small"
+                   value={quality}
+                   onChange={onQualityChange}
+                   style={{ width: 80 }}
+                   options={[
+                     { label: '普通', value: 'normal' },
+                     { label: '高清', value: 'high' },
+                   ]}
+                 />
+                 <Button type="link" onClick={onReheat} style={{ color: '#2f3a4a', padding: 0 }}>
+                   重新受力
+                 </Button>
+               </>
+             )}
+           </div>
 
           {viewMode !== '3d' && (
             <>
@@ -183,15 +257,6 @@ const SearchToolbar: React.FC<{
                   </Tooltip>
                   <Tooltip title="取消边聚合">
                     <Button icon={<Icon type="icon-topbar-cancelAutoEdgeClustering" />} onClick={onCancelEdgeClustering} />
-                  </Tooltip>
-                </Space.Compact>
-                <Space.Compact>
-                  <Tooltip title="显示选中边流向特效">
-                    <Button 
-                      type={particlesEnabled ? 'primary' : 'default'} 
-                      icon={<Icon type="icon-nav-findPath" />} 
-                      onClick={() => onToggleParticles(!particlesEnabled)} 
-                    />
                   </Tooltip>
                 </Space.Compact>
               </div>

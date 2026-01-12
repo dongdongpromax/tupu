@@ -8,7 +8,7 @@ import { App } from 'antd';
 import ForceGraph from '@vesoft-inc/force-graph';
 
 export interface SketchViewHandle {
-  applyOverview: (type?: string) => void;
+  applyOverview: (type?: string, params?: { maxNodes: number; maxEdges: number }) => void;
   applyNormal: () => void;
   showOnlySelected: (target?: any) => void;
   hideSelected: (target?: any) => void;
@@ -79,11 +79,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       historyRef.current.push(clone);
       if (historyRef.current.length > 20) historyRef.current.shift();
       redoStackRef.current = [];
-      onSelectionChange?.();
-    }, [onSelectionChange]);
+    }, []);
 
     const applyOverview = useCallback(
-      (type?: string) => {
+      (type?: string, params?: { maxNodes: number; maxEdges: number }) => {
         const gv = gvRef.current;
         if (gv) {
           const t = type || 'circle';
@@ -91,8 +90,22 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           // Get current data
           const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
           
+          let rawNodes = d.nodes || [];
+          let rawLines = d.lines || [];
+
+          if (params) {
+            if (params.maxNodes && rawNodes.length > params.maxNodes) {
+              rawNodes = rawNodes.slice(0, params.maxNodes);
+              const nodeIds = new Set(rawNodes.map((n: any) => n.uuid));
+              rawLines = rawLines.filter((l: any) => nodeIds.has(l.from) && nodeIds.has(l.to));
+            }
+            if (params.maxEdges && rawLines.length > params.maxEdges) {
+              rawLines = rawLines.slice(0, params.maxEdges);
+            }
+          }
+
           // Map to graph nodes/links
-          const nodes = (d.nodes || []).map((n: any) => ({
+          const nodes = rawNodes.map((n: any) => ({
             id: n.uuid,
             label: n.name,
             name: n.name,
@@ -106,7 +119,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             fy: null,
           }));
           
-          const links = (d.lines || []).map((l: any) => ({
+          const links = rawLines.map((l: any) => ({
             id: l.uuid,
             label: l.name,
             type: 'Edge',
@@ -120,16 +133,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
           if (t === 'force') {
              gv.graphData({ nodes, links });
-             gv.numDimensions(2); 
              gv.d3ReheatSimulation();
           } else if (t === 'dagre') {
              gv.graphData({ nodes, links });
              gv.dagMode('td');
-             gv.numDimensions(2);
           } else if (t === 'dagre-lr') {
              gv.graphData({ nodes, links });
              gv.dagMode('lr');
-             gv.numDimensions(2);
           } else if (t === 'circle') {
              const n = nodes.length;
              const r = 200 + n * 5; 
@@ -139,7 +149,6 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                node.fy = Math.sin(angle) * r;
              });
              gv.graphData({ nodes, links });
-             gv.numDimensions(2);
           } else if (t === 'grid') {
              const n = nodes.length;
              const cols = Math.ceil(Math.sqrt(n));
@@ -152,7 +161,6 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                node.fy = r * gap - (rows * gap) / 2;
              });
              gv.graphData({ nodes, links });
-             gv.numDimensions(2);
           } else if (t === 'neural') {
              const layers = 4; 
              const nodesPerLayer = Math.ceil(nodes.length / layers);
@@ -165,7 +173,6 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                node.fy = idxInLayer * gapY - ((nodesPerLayer-1) * gapY) / 2;
              });
              gv.graphData({ nodes, links });
-             gv.numDimensions(2);
           } else if (t === 'radial') {
              if (nodes.length > 0) {
                 nodes[0].fx = 0;
@@ -184,14 +191,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 });
              }
              gv.graphData({ nodes, links });
-             gv.numDimensions(2);
           } else {
              gv.graphData({ nodes, links });
-             gv.numDimensions(2);
           }
+          onSelectionChange?.();
         }
       },
-      [sketchModel.editor],
+      [sketchModel.editor, onSelectionChange],
     );
 
     const applyNormal = useCallback(() => {
@@ -219,6 +225,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           target: l.to,
         }));
         gv.graphData({ nodes, links });
+        onSelectionChange?.();
         return;
       }
       const editor = sketchModel.editor;
@@ -226,7 +233,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       editor.schema.format();
       editor.graph.line.update();
       editor.controller.autoFit();
-    }, [sketchModel.editor]);
+    }, [sketchModel.editor, onSelectionChange]);
 
     const showOnlySelected = useCallback(
       (target?: any) => {
@@ -294,8 +301,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           target: l.to,
         }));
         gv.graphData({ nodes: nodesG, links: linksG });
+        onSelectionChange?.();
       },
-      [sketchModel.editor],
+      [sketchModel.editor, onSelectionChange],
     );
 
     const hideSelected = useCallback(
@@ -321,7 +329,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             // });
 
             gv.graphData({ nodes, links: newLinks });
-            
+            onSelectionChange?.();
             // Stop simulation immediately
             return;
           } else {
@@ -350,10 +358,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         // });
 
         gv.graphData({ nodes: newNodes, links: newLinks });
-
+        onSelectionChange?.();
         // Stop simulation immediately
       },
-      [pushHistory],
+      [pushHistory, onSelectionChange],
     );
 
     const invertSelection = useCallback(() => {
@@ -366,8 +374,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         });
         // Trigger update
         gv.nodeColor(gv.nodeColor());
+        onSelectionChange?.();
       }
-    }, []);
+    }, [onSelectionChange]);
 
     const downloadImage = useCallback(() => {
       try {
@@ -391,14 +400,27 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
-      nodes.forEach((n: any) => {
+      
+      const weights = nodes.map((n: any) => {
         const inDegree = links.filter((l: any) => (typeof l.target === 'object' ? l.target.id : l.target) === n.id).length;
         const outDegree = links.filter((l: any) => (typeof l.source === 'object' ? l.source.id : l.source) === n.id).length;
-        const weight = inDegree + outDegree;
-        n.val = 5 + weight * 0.5;
+        return { id: n.id, weight: inDegree + outDegree };
+      });
+
+      const maxWeight = Math.max(...weights.map(w => w.weight), 1);
+      const minSize = 4;
+      const maxSize = 16;
+
+      nodes.forEach((n: any) => {
+        const weightObj = weights.find(w => w.id === n.id);
+        const weight = weightObj ? weightObj.weight : 0;
+        // 线性缩放: size = minSize + (weight / maxWeight) * (maxSize - minSize)
+        n.val = minSize + (weight / maxWeight) * (maxSize - minSize);
       });
       gv.nodeVal(gv.nodeVal()); // Update visual only
-    }, [pushHistory]);
+      onSelectionChange?.();
+      message.success('已根据出入度权重调整节点大小');
+    }, [pushHistory, message, onSelectionChange]);
 
     const resetNodeSize = useCallback(() => {
       pushHistory();
@@ -406,10 +428,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       if (!gv) return;
       const { nodes } = gv.graphData();
       nodes.forEach((n: any) => {
-        n.val = 5;
+        n.val = 4;
       });
       gv.nodeVal(gv.nodeVal()); // Update visual only
-    }, [pushHistory]);
+      onSelectionChange?.();
+      message.success('已重置节点大小');
+    }, [pushHistory, message, onSelectionChange]);
 
     const clusterEdges = useCallback(() => {
       pushHistory();
@@ -439,7 +463,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         }
       });
       gv.graphData({ nodes, links: newLinks });
-    }, [pushHistory]);
+      onSelectionChange?.();
+    }, [pushHistory, onSelectionChange]);
 
     const cancelClusterEdges = useCallback(() => {
       pushHistory();
@@ -455,7 +480,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         }
       });
       gv.graphData({ nodes, links: newLinks });
-    }, [pushHistory]);
+      onSelectionChange?.();
+    }, [pushHistory, onSelectionChange]);
 
     const highlightIsolated = useCallback(() => {
       pushHistory();
@@ -466,6 +492,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       // Reset particles
       links.forEach((l: any) => { l._forceParticles = false; });
 
+      let found = 0;
       nodes.forEach((n: any) => {
         const degree = links.filter(
           (l: any) =>
@@ -474,10 +501,17 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         ).length;
         if (degree === 0) {
           n.showSelected = true;
+          found++;
         } else {
           n.showSelected = false;
         }
       });
+      
+      if (found === 0) {
+        message.warning('暂无孤立点');
+      } else {
+        message.success(`已检测到 ${found} 个孤立点`);
+      }
       
       gv.nodeColor(gv.nodeColor()); // Trigger node redraw
       gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
@@ -485,7 +519,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       // Force update particles
       gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
       gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
-    }, [pushHistory]);
+      onSelectionChange?.();
+    }, [pushHistory, message, onSelectionChange]);
 
     const highlightHangEdges = useCallback(() => {
       pushHistory();
@@ -496,6 +531,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       // Reset particles
       links.forEach((l: any) => { l._forceParticles = false; });
 
+      let found = 0;
       nodes.forEach((n: any) => {
         const degree = links.filter(
           (l: any) =>
@@ -503,8 +539,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             (typeof l.target === 'object' ? l.target.id : l.target) === n.id,
         ).length;
         
-        if (degree > 0) {
+        if (degree === 1) { // 悬边的定义通常是度为 1 的点连接的边
           n.showSelected = true;
+          found++;
           // Particles for connected edges
           links.forEach((l: any) => {
             const s = typeof l.source === 'object' ? l.source.id : l.source;
@@ -517,6 +554,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           n.showSelected = false;
         }
       });
+
+      if (found === 0) {
+        message.warning('暂无悬边');
+      } else {
+        message.success(`已检测到 ${found} 条悬边相关的点`);
+      }
       
       gv.nodeColor(gv.nodeColor()); // Trigger node redraw
       gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
@@ -524,7 +567,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       // Force update particles
       gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
       gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
-    }, [pushHistory]);
+      onSelectionChange?.();
+    }, [pushHistory, message, onSelectionChange]);
 
     const highlightCycles = useCallback(() => {
       pushHistory();
@@ -567,13 +611,20 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         }
       });
 
+      if (cycleLinks.size === 0) {
+        message.warning('暂无环');
+      } else {
+        message.success(`已检测到 ${cycleLinks.size / 2} 组双向环`);
+      }
+
       gv.nodeColor(gv.nodeColor()); // Trigger node redraw
       gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
       
       // Force update particles
       gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
       gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
-    }, [pushHistory]);
+      onSelectionChange?.();
+    }, [pushHistory, message, onSelectionChange]);
 
     const nStepDetection = useCallback(
       ({ showPath, steps }: { showPath: boolean; steps: number }) => {
@@ -638,8 +689,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         // Force update particles
         gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
         gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
+        onSelectionChange?.();
       },
-      [pushHistory],
+      [pushHistory, onSelectionChange],
     );
 
     const clusterEdgesSelected = useCallback(() => {
@@ -686,7 +738,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         }
       });
       gv.graphData({ nodes, links: newLinks });
-    }, [pushHistory, message]);
+      onSelectionChange?.();
+    }, [pushHistory, message, onSelectionChange]);
 
     const cancelClusterEdgesSelected = useCallback(() => {
       pushHistory();
@@ -706,7 +759,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         }
       });
       gv.graphData({ nodes, links: newLinks });
-    }, [pushHistory]);
+      onSelectionChange?.();
+    }, [pushHistory, onSelectionChange]);
 
     const hideOthers = useCallback(() => {
       pushHistory();
@@ -722,7 +776,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         return selectedIds.has(s) && selectedIds.has(t);
       });
       gv.graphData({ nodes: newNodes, links: newLinks });
-    }, [pushHistory]);
+      onSelectionChange?.();
+    }, [pushHistory, onSelectionChange]);
 
     const undo = useCallback(() => {
       if (historyRef.current.length === 0) return;

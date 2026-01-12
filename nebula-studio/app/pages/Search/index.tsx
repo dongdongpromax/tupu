@@ -52,6 +52,7 @@ const SearchPage: React.FC = () => {
   });
   const menuRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<'2d' | '3d' | 'overview'>('2d');
+  const [quality, setQuality] = useState<'normal' | 'high'>('normal');
   const [, setIsOverview] = useState<boolean>(false);
   const [dataVersion, setDataVersion] = useState<number>(0);
   const [layout, setLayout] = useState<string>('circle');
@@ -325,18 +326,20 @@ const SearchPage: React.FC = () => {
   );
 
   // 概览切换：按当前模式应用对应概览布局或恢复普通布局
-  const onOverview = useCallback(() => {
+  const onOverview = useCallback((params?: { maxNodes: number; maxEdges: number }) => {
     setIsOverview((prev) => {
-      const next = !prev;
+      // If params are provided, we are applying/updating the overview
+      const next = params ? true : !prev;
+      
       if (viewMode === '3d') {
         if (next) {
-          threeViewRef.current?.applyOverview(layout as any);
+          threeViewRef.current?.applyOverview(layout as any, params);
         } else {
           threeViewRef.current?.applyNormal();
         }
       } else {
         if (next) {
-          sketchViewRef.current?.applyOverview(layout as any);
+          sketchViewRef.current?.applyOverview(layout as any, params);
         } else {
           sketchViewRef.current?.applyNormal();
         }
@@ -354,7 +357,7 @@ const SearchPage: React.FC = () => {
     canRedo: false,
   });
 
-  const [particlesEnabled, setParticlesEnabled] = useState(false);
+
 
   const handleSelectionChange = useCallback(() => {
     if (sketchViewRef.current) {
@@ -389,10 +392,7 @@ const SearchPage: React.FC = () => {
     }
   }, [viewMode]);
 
-  const handleToggleParticles = useCallback((enable: boolean) => {
-    setParticlesEnabled(enable);
-    sketchViewRef.current?.toggleParticles(enable);
-  }, []);
+
 
   const handleGetThumbnail = useCallback(async () => {
     if (viewMode === '2d' && sketchViewRef.current) {
@@ -468,8 +468,8 @@ const SearchPage: React.FC = () => {
           onSearch={handleSearch}
           onSnapshot={handleSnapshot}
           onExport={handleExport}
-          onToggleParticles={handleToggleParticles}
-          particlesEnabled={particlesEnabled}
+          quality={quality}
+          onQualityChange={setQuality}
           hasSelection={selectionStatus.hasSelection}
           hasMultiSelection={selectionStatus.hasMultiSelection}
           canUndo={selectionStatus.canUndo}
@@ -601,6 +601,7 @@ const SearchPage: React.FC = () => {
           threeRef={threeRef}
           sketchModel={sketchModel}
           viewMode={viewMode}
+          quality={quality}
           dataVersion={dataVersion}
           onReady={(inst) => {
             threeInstanceRef.current = inst;
