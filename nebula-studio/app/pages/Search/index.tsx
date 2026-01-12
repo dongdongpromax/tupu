@@ -581,10 +581,6 @@ const SearchPage: React.FC = () => {
             sketchViewRef.current?.invertSelection();
             setMenu({ visible: false, x: 0, y: 0 });
           }}
-          onFitToSelection={() => {
-            sketchViewRef.current?.applyOverview?.();
-            setMenu({ visible: false, x: 0, y: 0 });
-          }}
         />
         <SketchView
           ref={sketchViewRef}

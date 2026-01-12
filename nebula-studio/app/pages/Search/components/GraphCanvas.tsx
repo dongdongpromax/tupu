@@ -23,7 +23,6 @@ interface Props {
   onNodeStyle: () => void;
   onViewProperty: () => void;
   onInvertSelection: () => void;
-  onFitToSelection: () => void;
   selectionStatus?: {
     selectedNodes: number;
     selectedEdges: number;
@@ -32,7 +31,7 @@ interface Props {
 
 const GraphCanvas: React.FC<Props> = ({ 
   viewMode, editorRef, overlayRef, threeRef, menu, menuRef, 
-  onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection, onFitToSelection,
+  onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection,
   selectionStatus
 }) => {
   // 整体画布包裹容器，用于定位右键菜单的绝对位置参考
@@ -77,7 +76,6 @@ const GraphCanvas: React.FC<Props> = ({
         onNodeStyle={onNodeStyle}
         onViewProperty={onViewProperty}
         onInvertSelection={onInvertSelection}
-        onFitToSelection={onFitToSelection}
       />
     </div>
   );

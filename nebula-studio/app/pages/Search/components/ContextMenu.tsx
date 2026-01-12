@@ -18,12 +18,11 @@ interface Props {
   onNodeStyle?: () => void;
   onViewProperty: () => void;
   onInvertSelection?: () => void;
-  onFitToSelection?: () => void;
 }
 
 const ContextMenu: React.FC<Props> = ({ 
   visible, x, y, target, menuRef, 
-  onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection, onFitToSelection 
+  onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection 
 }) => {
   if (!visible) return null;
   
@@ -70,11 +69,6 @@ const ContextMenu: React.FC<Props> = ({
       <div className={styles.menuItem} onClick={onInvertSelection}>
         <Icon type="icon-rightclickmenu-invertSelection" className={styles.menuIcon} />
         <span>反选</span>
-      </div>
-      
-      <div className={styles.menuItem} onClick={onFitToSelection}>
-        <Icon type="icon-rightclickmenu-fitToSelection" className={styles.menuIcon} />
-        <span>居中选中内容</span>
       </div>
     </div>
   );

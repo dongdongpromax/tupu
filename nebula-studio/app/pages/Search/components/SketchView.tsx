@@ -105,21 +105,32 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           }
 
           // Map to graph nodes/links
-          const nodes = rawNodes.map((n: any) => ({
-            ...n,
-            id: n.uuid,
-            label: n.name,
-            name: n.name,
-            tag: n.tag || 'node',
-            type: 'Tag',
-            properties: { label: n.name, ...(n.properties || {}) },
-            color: n.fill,
-            fill: n.fill,
-            strokeColor: n.strokeColor,
-            val: n.val || 5,
-            fx: null, 
-            fy: null,
-          }));
+          const { nodes: currentNodes } = gv.graphData();
+          const posMap = new Map();
+          currentNodes.forEach((n: any) => {
+            posMap.set(n.id, { x: n.x, y: n.y });
+          });
+
+          const nodes = rawNodes.map((n: any) => {
+            const oldPos = posMap.get(n.uuid);
+            return {
+              ...n,
+              id: n.uuid,
+              label: n.name,
+              name: n.name,
+              tag: n.tag || 'node',
+              type: 'Tag',
+              properties: { label: n.name, ...(n.properties || {}) },
+              color: n.fill,
+              fill: n.fill,
+              strokeColor: n.strokeColor,
+              val: n.val || 5,
+              x: oldPos ? oldPos.x : 0,
+              y: oldPos ? oldPos.y : 0,
+              fx: null, 
+              fy: null,
+            };
+          });
           
           const links = rawLines.map((l: any) => ({
             id: l.uuid,
@@ -132,6 +143,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
           // Reset dagMode by default
           gv.dagMode(null);
+
+          const { x: centerX, y: centerY } = gv.centerAt();
 
           if (t === 'force') {
              gv.graphData({ nodes, links });
@@ -147,8 +160,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              const r = 200 + n * 5; 
              nodes.forEach((node: any, i: number) => {
                const angle = (i / n) * 2 * Math.PI;
-               node.fx = Math.cos(angle) * r;
-               node.fy = Math.sin(angle) * r;
+               node.fx = centerX + Math.cos(angle) * r;
+               node.fy = centerY + Math.sin(angle) * r;
              });
              gv.graphData({ nodes, links });
           } else if (t === 'grid') {
@@ -159,8 +172,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              nodes.forEach((node: any, i: number) => {
                const c = i % cols;
                const r = Math.floor(i / cols);
-               node.fx = c * gap - (cols * gap) / 2;
-               node.fy = r * gap - (rows * gap) / 2;
+               node.fx = centerX + c * gap - (cols * gap) / 2;
+               node.fy = centerY + r * gap - (rows * gap) / 2;
              });
              gv.graphData({ nodes, links });
           } else if (t === 'neural') {
@@ -171,14 +184,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              nodes.forEach((node: any, i: number) => {
                const l = Math.floor(i / nodesPerLayer);
                const idxInLayer = i % nodesPerLayer;
-               node.fx = l * gapX - ((layers-1) * gapX) / 2;
-               node.fy = idxInLayer * gapY - ((nodesPerLayer-1) * gapY) / 2;
+               node.fx = centerX + l * gapX - ((layers-1) * gapX) / 2;
+               node.fy = centerY + idxInLayer * gapY - ((nodesPerLayer-1) * gapY) / 2;
              });
              gv.graphData({ nodes, links });
           } else if (t === 'radial') {
              if (nodes.length > 0) {
-                nodes[0].fx = 0;
-                nodes[0].fy = 0;
+                nodes[0].fx = centerX;
+                nodes[0].fy = centerY;
                 const others = nodes.slice(1);
                 const rings = 3;
                 const perRing = Math.ceil(others.length / rings);
@@ -188,8 +201,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                    const idxInRing = i % perRing;
                    const r = baseR * (ringIdx + 1);
                    const angle = (idxInRing / perRing) * 2 * Math.PI;
-                   node.fx = Math.cos(angle) * r;
-                   node.fy = Math.sin(angle) * r;
+                   node.fx = centerX + Math.cos(angle) * r;
+                   node.fy = centerY + Math.sin(angle) * r;
                 });
              }
              gv.graphData({ nodes, links });
@@ -197,6 +210,23 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              gv.graphData({ nodes, links });
           }
           onSelectionChange?.();
+          
+          // 在布局变化后，确保图谱居中并可见于当前视口
+          setTimeout(() => {
+            // zoomToFit(duration, padding, filterFn)
+            // 如有可能，通过计算出的缩放比例限制放大级别，
+            // 但 ForceGraph 的 zoomToFit 并未直接暴露 maxScale。
+            // 若放大过度，可在 fit 后手动调整。
+            // gv.zoomToFit(400, 100); 
+            
+            // 若节点极少，zoomToFit 可能放大过度（如 scale > 2），
+            // 导致节点显得巨大。因此需对缩放级别做上限处理。
+            setTimeout(() => {
+              if (gv.zoom() > 2) {
+                gv.zoom(1.5, 300);
+              }
+            }, 450);
+          }, 50);
         }
       },
       [sketchModel.editor, onSelectionChange],
@@ -1321,12 +1351,16 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              })
             .nodeCanvasObject((node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
                const label = node.name || node.label || '';
+               // Use node.val for radius if it exists, otherwise default to 5
+               const r = node.val || 5;
+               
+               // Font size should be responsive to zoom, but with a maximum size to avoid overwhelming the view
+               // 12 / globalScale means it's always roughly 12px on screen
                const fontSize = 12 / globalScale;
                ctx.font = `${fontSize}px Sans-Serif`;
                
                // Draw node
                ctx.beginPath();
-               const r = 5;
                ctx.arc(node.x, node.y, r, 0, 2 * Math.PI, false);
                ctx.fillStyle = node.color || node.fill || '#FF7875';
                ctx.fill();
@@ -1342,11 +1376,15 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                   ctx.stroke();
                }
 
-               // Label
-               ctx.textAlign = 'center';
-               ctx.textBaseline = 'middle';
-               ctx.fillStyle = '#666';
-               ctx.fillText(label, node.x, node.y + r + fontSize);
+               // Label - only draw if zoomed in enough or always draw?
+               // Usually labels are hidden when zoomed out too far, but here we keep them 12px on screen.
+               // Let's add a check to hide labels if they would overlap too much or if we are extremely zoomed out
+               if (globalScale > 0.2) {
+                 ctx.textAlign = 'center';
+                 ctx.textBaseline = 'middle';
+                 ctx.fillStyle = '#666';
+                 ctx.fillText(label, node.x, node.y + r + fontSize);
+               }
             });
             
           gvRef.current = gv;
