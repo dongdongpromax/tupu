@@ -123,6 +123,41 @@
   min-height: 360px;
 }
 
+.emptyPlaceholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  background: #fff;
+
+  img {
+    width: 140px;
+    height: 140px;
+    margin-bottom: 16px;
+  }
+}
+
+.emptyText {
+  font-size: 14px;
+  color: #8697b0;
+}
+
+.quickStart {
+  color: #1677ff;
+  cursor: pointer;
+  margin-left: 4px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
 .sketchContainer {
   position: absolute;
   top: 0;

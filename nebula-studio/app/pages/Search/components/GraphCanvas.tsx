@@ -4,6 +4,7 @@
 // - 通过 threeRef 提供 3D 画布的挂载点
 // - 右键菜单由 ContextMenu 组件承载，复用性更强
 import React, { useRef } from 'react';
+import emptyImg from '@app/static/images/empty.png';
 import styles from '../index.module.less';
 import ContextMenu from './ContextMenu';
 
@@ -12,6 +13,8 @@ export interface MenuState { visible: boolean; x: number; y: number; target?: an
 
 interface Props {
   viewMode: '2d' | '3d' | 'overview';
+  hasData?: boolean;
+  onQuickStart?: () => void;
   editorRef: React.RefObject<HTMLDivElement>;
   threeRef: React.RefObject<HTMLDivElement>;
   overlayRef: React.RefObject<HTMLDivElement>;
@@ -30,7 +33,7 @@ interface Props {
 }
 
 const GraphCanvas: React.FC<Props> = ({ 
-  viewMode, editorRef, overlayRef, threeRef, menu, menuRef, 
+  viewMode, hasData, onQuickStart, editorRef, overlayRef, threeRef, menu, menuRef, 
   onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection,
   selectionStatus
 }) => {
@@ -38,15 +41,42 @@ const GraphCanvas: React.FC<Props> = ({
   const canvasRef = useRef<HTMLDivElement>(null);
   return (
     <div ref={canvasRef} className={styles.canvas}>
+      {!hasData && (
+        <div className={styles.emptyPlaceholder}>
+          <img src={emptyImg} alt="empty" />
+          <div className={styles.emptyText}>
+            当前画板没有点数据，请
+            <span className={styles.quickStart} onClick={onQuickStart}>
+              快速开始（随机导入数据）
+            </span>
+          </div>
+        </div>
+      )}
       {/* 2D 画布容器：GraphVis 挂载入口，非 3D 模式下展示 */}
-      <div className={styles.sketchContainer} ref={editorRef} style={{ display: viewMode === '3d' ? 'none' : 'block' }}>
+      <div 
+        className={styles.sketchContainer} 
+        ref={editorRef} 
+        style={{ 
+          display: viewMode === '3d' ? 'none' : 'block',
+          opacity: !hasData ? 0 : 1,
+          pointerEvents: !hasData ? 'none' : 'auto'
+        }}
+      >
         <div className={styles.gvOverlay} ref={overlayRef} />
       </div>
       {/* 3D 画布容器：ForceGraph3D 挂载入口，仅 3D 模式下展示 */}
-      <div className={styles.threeContainer} ref={threeRef} style={{ display: viewMode === '3d' ? 'block' : 'none' }} />
+      <div 
+        className={styles.threeContainer} 
+        ref={threeRef} 
+        style={{ 
+          display: viewMode === '3d' ? 'block' : 'none',
+          opacity: !hasData ? 0 : 1,
+          pointerEvents: !hasData ? 'none' : 'auto'
+        }} 
+      />
       
       {/* 选中状态提示 */}
-      {viewMode === '2d' && selectionStatus && (selectionStatus.selectedNodes > 0 || selectionStatus.selectedEdges > 0) && (
+      {viewMode === '2d' && hasData && selectionStatus && (selectionStatus.selectedNodes > 0 || selectionStatus.selectedEdges > 0) && (
         <div style={{
           position: 'absolute',
           left: 24,

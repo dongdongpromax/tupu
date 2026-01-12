@@ -48,6 +48,10 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
     const Graph3D = (ForceGraph3D as any)({ controlType: 'orbit' })(el);
     Graph3D.width(rect.width).height(rect.height);
     
+    // Material cache for high quality mode
+    const materialCache = new Map<string, THREE.MeshStandardMaterial>();
+    const geometryCache = new Map<number, THREE.SphereGeometry>();
+
     // Config based on quality
     if (quality === 'high') {
       Graph3D.nodeRelSize(4)
@@ -59,15 +63,27 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
 
       // In high quality mode, use custom material for nodes to make them look better (shiny)
       Graph3D.nodeThreeObject((node: any) => {
-        const size = (node.val || 10) * 0.5; // Scale size
-        const geometry = new THREE.SphereGeometry(size, 32, 32);
-        const material = new THREE.MeshStandardMaterial({
-          color: node.color || '#1890ff',
-          roughness: 0.2,
-          metalness: 0.5,
-          emissive: node.color || '#1890ff',
-          emissiveIntensity: 0.1
-        });
+        const color = node.color || '#1890ff';
+        const val = node.val || 10;
+        const size = val * 0.5; // Scale size
+        
+        let geometry = geometryCache.get(size);
+        if (!geometry) {
+          geometry = new THREE.SphereGeometry(size, 32, 32);
+          geometryCache.set(size, geometry);
+        }
+
+        let material = materialCache.get(color);
+        if (!material) {
+          material = new THREE.MeshStandardMaterial({
+            color: color,
+            roughness: 0.2,
+            metalness: 0.5,
+            emissive: color,
+            emissiveIntensity: 0.1
+          });
+          materialCache.set(color, material);
+        }
         return new THREE.Mesh(geometry, material);
       });
     } else {

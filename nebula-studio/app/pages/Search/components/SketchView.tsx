@@ -43,7 +43,6 @@ interface Props {
   editorRef: React.RefObject<HTMLDivElement>;
   overlayRef: React.RefObject<HTMLDivElement>;
   sketchModel: any;
-  onEmptyData: () => void;
   onContextMenu: (x: number, y: number, target?: any) => void;
   onSelectionChange?: () => void;
   dataVersion?: number;
@@ -59,7 +58,7 @@ const cloneGraphData = (nodes: any[], links: any[]) => ({
 });
 
 const SketchView = forwardRef<SketchViewHandle, Props>(
-  ({ editorRef, overlayRef, sketchModel, onEmptyData, onContextMenu, onSelectionChange, dataVersion }, ref) => {
+  ({ editorRef, overlayRef, sketchModel, onContextMenu, onSelectionChange, dataVersion }, ref) => {
     const { message } = App.useApp();
     const gvRef = useRef<any>(null);
     const gvContainerRef = useRef<HTMLDivElement | null>(null);
@@ -1421,16 +1420,20 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           return;
         }
         const doInit = async () => {
-          const hidden = document.createElement('div');
-          hidden.style.display = 'none';
-          document.body.appendChild(hidden);
-          await sketchModel.initEditor({ container: hidden as any, options: { mode: 'view' } as any });
+          // 如果 editor 已经存在，不需要再次初始化
+          if (!sketchModel.editor) {
+            const hidden = document.createElement('div');
+            hidden.style.display = 'none';
+            document.body.appendChild(hidden);
+            await sketchModel.initEditor({ container: hidden as any, options: { mode: 'view' } as any });
+          }
           const overlay = overlayRef.current || null;
           if (!overlay) return;
           const rect = overlay.getBoundingClientRect();
           lastSizeRef.current = { w: Math.round(rect.width), h: Math.round(rect.height) };
           if (!lastSizeRef.current.w || !lastSizeRef.current.h) {
-            setTimeout(waitAndInit, 50);
+            // 如果容器还没有尺寸（比如 display: none），稍后重试，但不再重新创建 editor
+            setTimeout(waitAndInit, 100);
             return;
           }
           await initGraphVis(overlay);
@@ -1460,11 +1463,6 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             }
           }
           if (canceled) return;
-
-          const data = sketchModel.editor?.schema?.getData?.();
-          if (!data?.nodes?.length && !data?.lines?.length) {
-            onEmptyData();
-          }
         };
         doInit();
       };

@@ -55,6 +55,7 @@ const SearchPage: React.FC = () => {
   const [quality, setQuality] = useState<'normal' | 'high'>('normal');
   const [, setIsOverview] = useState<boolean>(false);
   const [dataVersion, setDataVersion] = useState<number>(0);
+  const [hasData, setHasData] = useState<boolean>(false);
   const [layout, setLayout] = useState<string>('circle');
   const sketchViewRef = useRef<SketchViewHandle>(null);
   const threeViewRef = useRef<ThreeViewHandle>(null);
@@ -188,6 +189,16 @@ const SearchPage: React.FC = () => {
     editor.controller.autoFit();
     setDataVersion((v) => v + 1);
   }, [sketchModel.editor]);
+
+  useEffect(() => {
+    const editor = sketchModel.editor;
+    if (editor) {
+      const data = editor.schema.getData();
+      setHasData(data.nodes.length > 0 || data.lines.length > 0);
+    } else {
+      setHasData(false);
+    }
+  }, [dataVersion, sketchModel.editor]);
 
   // 操作保存：以 nodeSearch 为例，将 VID 文本转换为节点并生成简单连线
   const onSaveOperation = useCallback(
@@ -478,6 +489,8 @@ const SearchPage: React.FC = () => {
 
         <GraphCanvas
           viewMode={viewMode}
+          hasData={hasData}
+          onQuickStart={loadFakeGraph}
           selectionStatus={selectionStatus}
           editorRef={editorRef}
           overlayRef={overlayRef}
@@ -587,7 +600,6 @@ const SearchPage: React.FC = () => {
           editorRef={editorRef}
           overlayRef={overlayRef}
           sketchModel={sketchModel}
-          onEmptyData={loadFakeGraph}
           onContextMenu={(x, y, target) => setMenu({ visible: true, x, y, target })}
           dataVersion={dataVersion}
           onSelectionChange={handleSelectionChange}
