@@ -106,11 +106,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
           // Map to graph nodes/links
           const nodes = rawNodes.map((n: any) => ({
+            ...n,
             id: n.uuid,
             label: n.name,
             name: n.name,
+            tag: n.tag || 'node',
             type: 'Tag',
-            properties: { label: n.name },
+            properties: { label: n.name, ...(n.properties || {}) },
             color: n.fill,
             fill: n.fill,
             strokeColor: n.strokeColor,
@@ -207,11 +209,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         // Reset to normal data
         const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
         const nodes = (d.nodes || []).map((n: any) => ({
+          ...n,
           id: n.uuid,
           label: n.name,
           name: n.name,
+          tag: n.tag || 'node',
           type: 'Tag',
-          properties: { label: n.name },
+          properties: { label: n.name, ...(n.properties || {}) },
           color: n.fill,
           fill: n.fill,
           strokeColor: n.strokeColor,
@@ -1161,15 +1165,19 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               if (node) {
                 hoverState = 'node';
                 overlay.style.cursor = 'pointer';
-                const props = node.properties || {};
-                const propStr = Object.entries(props)
-                  .map(([k, v]) => `<div><span style="color:#aaa">${k}:</span> ${v}</div>`)
+                const tag = node.tag || 'node';
+                const properties = node.properties || {};
+                const propStr = Object.entries(properties)
+                  .map(([k, v]) => `<div><span style="color:#aaa">${tag}.${k}:</span> ${v}</div>`)
                   .join('');
                 el.innerHTML = `
-                  <div style="padding:8px; background:#fff; color:#333; border-radius:4px; font-size:12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border: 1px solid #f0f0f0;">
-                    <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #eee; padding-bottom:4px;">${node.name || node.label || node.id}</div>
-                    <div style="margin-bottom:4px; color:#999;">ID: ${node.id}</div>
-                    ${propStr}
+                  <div style="padding: 10px 14px; background: #fff; color: #333; border-radius: 6px; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); border: 1px solid #f0f0f0; min-width: 150px; line-height: 1.6;">
+                    <div style="font-weight: bold; margin-bottom: 6px; border-bottom: 1px solid #eee; padding-bottom: 6px; font-size: 14px; color: #1f1f1f;">点详情</div>
+                    <div style="margin-bottom: 4px; color: #1890ff; font-weight: bold; font-size: 13px;">${tag}</div>
+                    <div style="margin-bottom: 4px; color: #595959;"><span style="color:#aaa">vid:</span> "${node.id}"</div>
+                    <div style="margin-top: 4px; border-top: 1px dashed #f0f0f0; padding-top: 4px;">
+                      ${propStr}
+                    </div>
                   </div>
                 `;
                 el.style.display = 'block';
@@ -1472,11 +1480,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const nodesG = (d.nodes || []).map((n: any) => {
           const pos = posMap.get(n.uuid);
           return {
+            ...n,
             id: n.uuid,
             label: n.name,
             name: n.name,
+            tag: n.tag || 'node',
             type: 'Tag',
-            properties: { label: n.name },
+            properties: { label: n.name, ...(n.properties || {}) },
             color: n.fill,
             fill: n.fill,
             strokeColor: n.strokeColor,
