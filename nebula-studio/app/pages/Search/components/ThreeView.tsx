@@ -56,11 +56,26 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
         .linkResolution(24)
         .linkDirectionalArrowLength(3)
         .linkDirectionalArrowRelPos(1);
+
+      // In high quality mode, use custom material for nodes to make them look better (shiny)
+      Graph3D.nodeThreeObject((node: any) => {
+        const size = (node.val || 10) * 0.5; // Scale size
+        const geometry = new THREE.SphereGeometry(size, 32, 32);
+        const material = new THREE.MeshStandardMaterial({
+          color: node.color || '#1890ff',
+          roughness: 0.2,
+          metalness: 0.5,
+          emissive: node.color || '#1890ff',
+          emissiveIntensity: 0.1
+        });
+        return new THREE.Mesh(geometry, material);
+      });
     } else {
       Graph3D.nodeRelSize(3)
         .nodeResolution(8)
         .linkWidth(0.5)
-        .linkResolution(6);
+        .linkResolution(6)
+        .nodeThreeObject(null); // Use default
     }
 
     Graph3D.nodeLabel((n: any) => {
