@@ -422,7 +422,7 @@ const SearchPage: React.FC = () => {
     canRedo: false,
   });
 
-
+  const [isSizeByWeight, setIsSizeByWeight] = useState(false);
 
   const handleSelectionChange = useCallback(() => {
     if (sketchViewRef.current) {
@@ -430,8 +430,14 @@ const SearchPage: React.FC = () => {
     }
   }, []);
 
-  const handleSetNodeSizeByWeight = useCallback(() => sketchViewRef.current?.setNodeSizeByWeight(), []);
-  const handleResetNodeSize = useCallback(() => sketchViewRef.current?.resetNodeSize(), []);
+  const handleSetNodeSizeByWeight = useCallback(() => {
+    sketchViewRef.current?.setNodeSizeByWeight();
+    setIsSizeByWeight(true);
+  }, []);
+  const handleResetNodeSize = useCallback(() => {
+    sketchViewRef.current?.resetNodeSize();
+    setIsSizeByWeight(false);
+  }, []);
   const handleEdgeClustering = useCallback(() => sketchViewRef.current?.clusterEdges(), []);
   const handleCancelEdgeClustering = useCallback(() => sketchViewRef.current?.cancelClusterEdges(), []);
   const handleIsolatedVertex = useCallback(() => sketchViewRef.current?.highlightIsolated(), []);
@@ -570,6 +576,7 @@ const SearchPage: React.FC = () => {
           hasMultiSelection={selectionStatus.hasMultiSelection}
           canUndo={selectionStatus.canUndo}
           canRedo={selectionStatus.canRedo}
+          isSizeByWeight={isSizeByWeight}
         />
 
         <GraphCanvas

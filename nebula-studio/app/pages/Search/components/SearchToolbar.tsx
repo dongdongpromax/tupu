@@ -34,6 +34,7 @@ const SearchToolbar: React.FC<{
   hasMultiSelection: boolean;
   canUndo: boolean;
   canRedo: boolean;
+  isSizeByWeight: boolean;
 }> = ({ 
   intl, 
   viewMode, 
@@ -62,7 +63,8 @@ const SearchToolbar: React.FC<{
   hasSelection, 
   hasMultiSelection, 
   canUndo, 
-  canRedo
+  canRedo,
+  isSizeByWeight
 }) => {
   const { message } = App.useApp();
   const [nStepOpen, setNStepOpen] = useState(false);
@@ -247,8 +249,12 @@ const SearchToolbar: React.FC<{
               <div className={styles.toolGroup}>
                 <span className={styles.toolLabel}>{intl.get('search.auto')}</span>
                 <Space.Compact>
-                  <Tooltip title="根据出入度权重动态调整点大小">
-                    <Button icon={<Icon type="icon-topbar-autoSize" />} onClick={onSetNodeSizeByWeight} />
+                  <Tooltip title={isSizeByWeight ? "恢复点的大小" : "根据出入度权重动态调整点大小"}>
+                    <Button 
+                      type={isSizeByWeight ? "primary" : "default"}
+                      icon={<Icon type="icon-topbar-autoSize" />} 
+                      onClick={() => isSizeByWeight ? onResetNodeSize() : onSetNodeSizeByWeight()} 
+                    />
                   </Tooltip>
                   <Tooltip title="重置点的大小">
                     <Button icon={<Icon type="icon-topbar-resetSize" />} onClick={onResetNodeSize} />

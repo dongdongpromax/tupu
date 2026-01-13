@@ -444,6 +444,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       if (!gv) return;
       const { nodes, links } = gv.graphData();
       
+      // Store original sizes if not already stored
+      nodes.forEach((n: any) => {
+        if (n._originalVal === undefined) {
+          n._originalVal = n.val || 4;
+        }
+      });
+
       const weights = nodes.map((n: any) => {
         const inDegree = links.filter((l: any) => (typeof l.target === 'object' ? l.target.id : l.target) === n.id).length;
         const outDegree = links.filter((l: any) => (typeof l.source === 'object' ? l.source.id : l.source) === n.id).length;
@@ -471,7 +478,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       if (!gv) return;
       const { nodes } = gv.graphData();
       nodes.forEach((n: any) => {
-        n.val = 4;
+        n.val = n._originalVal !== undefined ? n._originalVal : 4;
       });
       gv.nodeVal(gv.nodeVal()); // Update visual only
       onSelectionChange?.();
