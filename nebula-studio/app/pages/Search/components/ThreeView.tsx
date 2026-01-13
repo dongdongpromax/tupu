@@ -309,7 +309,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
       }}
     >
       <div style={{ fontWeight: 'bold', borderBottom: '1px solid rgba(255,255,255,0.2)', marginBottom: '8px', paddingBottom: '4px' }}>
-        提示：鼠标左键 旋转 | 鼠标右键 移动
+        提示：<span style={{ color: '#1890ff' }}>鼠标左键</span> 旋转 | <span style={{ color: '#1890ff' }}>鼠标右键</span> 移动
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', minWidth: '120px' }}>
         <span>节点：</span>

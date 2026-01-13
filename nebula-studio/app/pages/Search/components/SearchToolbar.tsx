@@ -208,13 +208,16 @@ const SearchToolbar: React.FC<{
             <span className={styles.toolLabel}>{intl.get('search.overview')}</span>
             <Popover
               content={renderBirdViewContent()}
-              trigger="click"
-              open={birdViewOpen}
+              trigger={viewMode === '3d' ? 'click' : []}
+              open={viewMode === '3d' ? birdViewOpen : false}
               onOpenChange={setBirdViewOpen}
               placement="bottomLeft"
             >
-               <Tooltip title="鸟瞰图 (Overview)">
-                 <Button icon={<Icon type="icon-topbar-BirdView" />} />
+               <Tooltip title={viewMode === '3d' ? "鸟瞰图 (Overview)" : "鸟瞰图仅在 3D 模式下可用"}>
+                 <Button 
+                   disabled={viewMode !== '3d'} 
+                   icon={<Icon type="icon-topbar-BirdView" />} 
+                 />
                </Tooltip>
              </Popover>
              

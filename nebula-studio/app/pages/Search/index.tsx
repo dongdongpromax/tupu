@@ -21,6 +21,7 @@ import SearchToolbar from './components/SearchToolbar';
 import GraphCanvas, { MenuState } from './components/GraphCanvas';
 import SketchView, { SketchViewHandle } from './components/SketchView';
 import ThreeView, { ThreeViewHandle } from './components/ThreeView';
+import SpaceSelect from './components/SpaceSelect';
 import { getDisplayName } from './utils/display';
 
 export type OperationType =
@@ -39,7 +40,8 @@ export type OperationType =
 
 const SearchPage: React.FC = () => {
   const { intl } = useI18n();
-  const { sketchModel } = useStore();
+  const { sketchModel, schema } = useStore();
+  const [selectedSpace, setSelectedSpace] = useState<string>('');
   const editorRef = useRef<HTMLDivElement>(null);
   const threeRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -150,19 +152,19 @@ const SearchPage: React.FC = () => {
   const { message } = App.useApp();
   const { modal } = App.useApp();
 
-  // 空数据占位：无数据时注入一个小型示例图并自适应
+  // 空数据占位：无数据时注入一个中型示例图，包含孤立点、聚合点、共享边及层次结构等多种拓扑情况
   const loadFakeGraph = useCallback(async () => {
     const editor = sketchModel.editor;
     if (!editor) return;
-    const count = 6;
+    const count = 20;
     const nodes = Array.from({ length: count }).map((_, i) => {
       const uuid = uuidv4();
       return {
         uuid,
         type: ISchemaEnum.Tag,
         name: `${intl.get('common.tag')}${i + 1}`,
-        x: 120 + (i % 3) * 220,
-        y: 120 + Math.floor(i / 3) * 160,
+        x: 120 + (i % 5) * 200 + Math.random() * 50,
+        y: 120 + Math.floor(i / 5) * 150 + Math.random() * 50,
         width: NODE_RADIUS * 2,
         height: NODE_RADIUS * 2,
         fill: COLOR_LIST[i % COLOR_LIST.length].fill,
@@ -171,17 +173,69 @@ const SearchPage: React.FC = () => {
         invalid: false,
       };
     });
-    const lines = nodes.slice(1).map((n, i) => ({
-      uuid: uuidv4(),
-      type: ISchemaEnum.Edge,
-      from: nodes[i].uuid,
-      to: n.uuid,
-      name: `${intl.get('common.edge')}${i + 1}`,
-      style: LINE_STYLE,
-      arrowStyle: ARROW_STYLE,
-      properties: [],
-      invalid: false,
-    }));
+
+    const lines: any[] = [];
+    
+    // 1. 中心辐射结构 (Star Topology): 节点 4 作为中心，连接到 5-10
+    const centerNode = nodes[4];
+    for (let i = 5; i <= 10; i++) {
+      lines.push({
+        uuid: uuidv4(),
+        type: ISchemaEnum.Edge,
+        from: centerNode.uuid,
+        to: nodes[i].uuid,
+        name: `serve`,
+        style: LINE_STYLE,
+        arrowStyle: ARROW_STYLE,
+        properties: [],
+        invalid: false,
+      });
+    }
+
+    // 2. 层次结构与共享边 (DAG Topology): 节点 11-15 之间建立无环连接
+    // 11 -> 12 -> 13
+    // 11 -> 14, 12 -> 14 (共享同一个目标节点 14)
+    // 14 -> 15
+    const g = nodes.slice(11, 16);
+    const commonLines = [
+      { from: g[0], to: g[1], name: 'follow' },
+      { from: g[1], to: g[2], name: 'follow' },
+      { from: g[0], to: g[3], name: 'manage' },
+      { from: g[1], to: g[3], name: 'manage' },
+      { from: g[3], to: g[4], name: 'link' },
+    ];
+
+    commonLines.forEach(l => {
+      lines.push({
+        uuid: uuidv4(),
+        type: ISchemaEnum.Edge,
+        from: l.from.uuid,
+        to: l.to.uuid,
+        name: l.name,
+        style: LINE_STYLE,
+        arrowStyle: ARROW_STYLE,
+        properties: [],
+        invalid: false,
+      });
+    });
+
+    // 3. 链式结构: 节点 16-19 简单串联
+    for (let i = 16; i < 19; i++) {
+      lines.push({
+        uuid: uuidv4(),
+        type: ISchemaEnum.Edge,
+        from: nodes[i].uuid,
+        to: nodes[i+1].uuid,
+        name: 'connect',
+        style: LINE_STYLE,
+        arrowStyle: ARROW_STYLE,
+        properties: [],
+        invalid: false,
+      });
+    }
+
+    // 注：节点 0, 1, 2, 3 保持孤立状态 (没有连线)
+
     makeLineSort(lines as any);
     await editor.schema.setData({ nodes, lines });
     editor.schema.format();
@@ -263,9 +317,9 @@ const SearchPage: React.FC = () => {
       { key: 'pathQuery', label: intl.get('search.pathQuery'), icon: 'icon-nav-findPath' },
       { key: 'propertyQuery', label: intl.get('search.propertyQuery'), icon: 'icon-nav-propertyView' },
       { key: 'graphAlgo', label: intl.get('search.graphAlgo'), icon: 'icon-nav-graphCalculation' },
+      { key: 'graphSpace', label: intl.get('common.currentSpace'), icon: 'icon-nav-graphSpace' },
       // { key: 'edgePropCalc', label: 'Edge Property', icon: 'icon-nav-propertyCalculation' },
       // { key: 'snapshot', label: 'Snapshot', icon: 'icon-snapshot-history' },
-      // { key: 'graphSpace', label: 'Graph Space', icon: 'icon-nav-graphSpace' },
     ],
     [intl],
   );
@@ -412,9 +466,40 @@ const SearchPage: React.FC = () => {
     return Promise.resolve('');
   }, [viewMode]);
 
+  const onSelectSpace = useCallback(async (space: string) => {
+    if (space === 'demo') {
+      setSelectedSpace('demo');
+      // Mock schema for demo
+      schema.update({
+        currentSpace: 'demo',
+        tags: Array.from({ length: 20 }).map((_, i) => ({ Name: `${intl.get('common.tag')}${i + 1}` })),
+        edgeTypes: ['serve', 'follow', 'manage', 'link', 'connect'],
+        tagList: Array.from({ length: 20 }).map((_, i) => ({ name: `${intl.get('common.tag')}${i + 1}`, fields: [] })),
+        edgeList: ['serve', 'follow', 'manage', 'link', 'connect'].map(name => ({ name, fields: [] }))
+      });
+      return;
+    }
+    await schema.updateSpaceInfo(space);
+    setSelectedSpace(space);
+  }, [schema, intl]);
+
+  if (!selectedSpace) {
+    return <SpaceSelect onSelect={onSelectSpace} />;
+  }
+
   return (
     <div className={styles.searchPage}>
-      <OperationSidebar operations={operations} onClick={(t) => setHoverType(t)} disabled={viewMode === '3d'} />
+      <OperationSidebar 
+        operations={operations} 
+        onClick={(t) => {
+          if (t === 'graphSpace') {
+            setSelectedSpace('');
+            return;
+          }
+          setHoverType(t);
+        }} 
+        disabled={viewMode === '3d'} 
+      />
 
       {hoverType && (
         <HoverPanel

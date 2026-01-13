@@ -110,9 +110,11 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             posMap.set(n.id, { x: n.x, y: n.y });
           });
 
+          const isDagreLayout = ['dagre', 'dagre-lr'].includes(t);
+
           const nodes = rawNodes.map((n: any) => {
             const oldPos = posMap.get(n.uuid);
-            return {
+            const node: any = {
               ...n,
               id: n.uuid,
               label: n.name,
@@ -124,11 +126,19 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               fill: n.fill,
               strokeColor: n.strokeColor,
               val: n.val || 5,
-              x: oldPos ? oldPos.x : 0,
-              y: oldPos ? oldPos.y : 0,
               fx: null, 
               fy: null,
             };
+
+            // 如果是层次图布局，不保留旧坐标，让算法重新计算
+            // 如果是力导向图，保留旧坐标可以产生平滑过渡效果
+            // 如果是静态布局（圆形、网格等），后面会统一设置 fx/fy，这里是否保留坐标不影响
+            if (oldPos && !isDagreLayout) {
+              node.x = oldPos.x;
+              node.y = oldPos.y;
+            }
+
+            return node;
           });
           
           const links = rawLines.map((l: any) => ({
@@ -143,24 +153,25 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           // Reset dagMode by default
           gv.dagMode(null);
 
-          const { x: centerX, y: centerY } = gv.centerAt();
-
           if (t === 'force') {
              gv.graphData({ nodes, links });
+             // 强制预热仿真，确保节点位置更新
              gv.d3ReheatSimulation();
           } else if (t === 'dagre') {
-             gv.graphData({ nodes, links });
              gv.dagMode('td');
-          } else if (t === 'dagre-lr') {
+             gv.dagLevelDistance(100);
              gv.graphData({ nodes, links });
+          } else if (t === 'dagre-lr') {
              gv.dagMode('lr');
+             gv.dagLevelDistance(150);
+             gv.graphData({ nodes, links });
           } else if (t === 'circle') {
              const n = nodes.length;
              const r = 200 + n * 5; 
              nodes.forEach((node: any, i: number) => {
                const angle = (i / n) * 2 * Math.PI;
-               node.fx = centerX + Math.cos(angle) * r;
-               node.fy = centerY + Math.sin(angle) * r;
+               node.fx = Math.cos(angle) * r;
+               node.fy = Math.sin(angle) * r;
              });
              gv.graphData({ nodes, links });
           } else if (t === 'grid') {
@@ -171,8 +182,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              nodes.forEach((node: any, i: number) => {
                const c = i % cols;
                const r = Math.floor(i / cols);
-               node.fx = centerX + c * gap - (cols * gap) / 2;
-               node.fy = centerY + r * gap - (rows * gap) / 2;
+               node.fx = c * gap - (cols * gap) / 2;
+               node.fy = r * gap - (rows * gap) / 2;
              });
              gv.graphData({ nodes, links });
           } else if (t === 'neural') {
@@ -183,14 +194,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              nodes.forEach((node: any, i: number) => {
                const l = Math.floor(i / nodesPerLayer);
                const idxInLayer = i % nodesPerLayer;
-               node.fx = centerX + l * gapX - ((layers-1) * gapX) / 2;
-               node.fy = centerY + idxInLayer * gapY - ((nodesPerLayer-1) * gapY) / 2;
+               node.fx = l * gapX - ((layers-1) * gapX) / 2;
+               node.fy = idxInLayer * gapY - ((nodesPerLayer-1) * gapY) / 2;
              });
              gv.graphData({ nodes, links });
           } else if (t === 'radial') {
              if (nodes.length > 0) {
-                nodes[0].fx = centerX;
-                nodes[0].fy = centerY;
+                nodes[0].fx = 0;
+                nodes[0].fy = 0;
                 const others = nodes.slice(1);
                 const rings = 3;
                 const perRing = Math.ceil(others.length / rings);
@@ -200,23 +211,19 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                    const idxInRing = i % perRing;
                    const r = baseR * (ringIdx + 1);
                    const angle = (idxInRing / perRing) * 2 * Math.PI;
-                   node.fx = centerX + Math.cos(angle) * r;
-                   node.fy = centerY + Math.sin(angle) * r;
+                   node.fx = Math.cos(angle) * r;
+                   node.fy = Math.sin(angle) * r;
                 });
              }
              gv.graphData({ nodes, links });
           } else {
              gv.graphData({ nodes, links });
           }
-          onSelectionChange?.();
           
           // 在布局变化后，确保图谱居中并可见于当前视口
           setTimeout(() => {
             // zoomToFit(duration, padding, filterFn)
-            // 如有可能，通过计算出的缩放比例限制放大级别，
-            // 但 ForceGraph 的 zoomToFit 并未直接暴露 maxScale。
-            // 若放大过度，可在 fit 后手动调整。
-            // gv.zoomToFit(400, 100); 
+            gv.zoomToFit(400, 100); 
             
             // 若节点极少，zoomToFit 可能放大过度（如 scale > 2），
             // 导致节点显得巨大。因此需对缩放级别做上限处理。
@@ -225,7 +232,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 gv.zoom(1.5, 300);
               }
             }, 450);
-          }, 50);
+          }, 100);
+
+          onSelectionChange?.();
         }
       },
       [sketchModel.editor, onSelectionChange],
@@ -258,6 +267,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           target: l.to,
         }));
         gv.graphData({ nodes, links });
+        gv.d3ReheatSimulation();
         onSelectionChange?.();
         return;
       }
@@ -1188,6 +1198,46 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             .nodeId('id')
             .nodeLabel(() => '')
             .linkLabel(() => '')
+            .linkCanvasObjectMode(() => 'after')
+            .linkCanvasObject((link: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
+              const label = link.label || link.type || '';
+              if (!label || globalScale < 0.5) return;
+
+              const fontSize = 10 / globalScale;
+              ctx.font = `${fontSize}px Sans-Serif`;
+
+              const start = link.source;
+              const end = link.target;
+
+              // ignore fragmented links
+              if (typeof start !== 'object' || typeof end !== 'object') return;
+
+              // calculate label position
+              const x = start.x + (end.x - start.x) / 2;
+              const y = start.y + (end.y - start.y) / 2;
+
+              const relAngle = Math.atan2(end.y - start.y, end.x - start.x);
+              let labelAngle = relAngle;
+              if (labelAngle > Math.PI / 2) labelAngle -= Math.PI;
+              if (labelAngle < -Math.PI / 2) labelAngle += Math.PI;
+
+              ctx.save();
+              ctx.translate(x, y);
+              ctx.rotate(labelAngle);
+
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              
+              // Draw background for label
+              const textWidth = ctx.measureText(label).width;
+              const bckgDimensions = [textWidth, fontSize].map(n => n + fontSize * 0.2); 
+              ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+              ctx.fillRect(-bckgDimensions[0] / 2, -bckgDimensions[1] / 2, bckgDimensions[0], bckgDimensions[1]);
+
+              ctx.fillStyle = link.showSelected ? '#1890ff' : '#8c8c8c';
+              ctx.fillText(label, 0, 0);
+              ctx.restore();
+            })
             .onNodeHover((node: any) => {
               const el = document.getElementById('sketch-view-tooltip');
               if (!el) return;
@@ -1387,6 +1437,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             });
             
           gvRef.current = gv;
+
+          // 优化力导向图参数，减小重力和运动幅度，使其更稳定
+          gv.d3AlphaDecay(0.08); // 加快仿真冷却速度，默认约 0.02
+          gv.d3VelocityDecay(0.6); // 增加摩擦力/阻尼，减少抖动，默认 0.4
+          gv.d3Force('charge').strength(-80); // 减小排斥力，减少剧烈扩散，原值 -150
+          gv.d3Force('link').distance(80); // 稍微缩短边长，使结构更紧凑
+          gv.d3Force('center').strength(0.1); // 增加向心力强度，防止节点飘走
           
           const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
           const nodes = (d.nodes || []).map((n: any) => ({
