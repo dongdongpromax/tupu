@@ -313,6 +313,11 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             target: l.to,
           }));
           gv.graphData({ nodes: nodesG, links: linksG });
+        
+        // 当有新数据载入时，恢复排斥力以允许初始布局计算
+        if (nodesG.length > 0) {
+          gv.d3Force('charge').strength(-80);
+        }
           return;
         }
         const neighborIds = new Set<string>();
@@ -1338,11 +1343,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 links.forEach((l: any) => (l.showSelected = false));
                 node.showSelected = true;
               }
-              gv.nodeColor(gv.nodeColor()); // trigger update
-              gv.linkColor(gv.linkColor())
-                .linkWidth(gv.linkWidth())
-                .linkDirectionalParticles(gv.linkDirectionalParticles())
-                .linkDirectionalParticleSpeed(gv.linkDirectionalParticleSpeed());
+              // 仅重绘画布，不触发仿真重加热
+              (gv as any).refresh();
+              
               onSelectionChange?.();
             })
             .onLinkClick((link: any, event: any) => {
@@ -1354,12 +1357,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 links.forEach((l: any) => (l.showSelected = false));
                 link.showSelected = true;
               }
-              // trigger update for link style
-              gv.nodeColor(gv.nodeColor());
-              gv.linkColor(gv.linkColor())
-                .linkWidth(gv.linkWidth())
-                .linkDirectionalParticles(gv.linkDirectionalParticles())
-                .linkDirectionalParticleSpeed(gv.linkDirectionalParticleSpeed());
+              // 仅重绘画布
+              (gv as any).refresh();
+              
               onSelectionChange?.();
             })
             .onBackgroundClick(() => {
@@ -1383,11 +1383,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               });
 
               if (changed) {
-                gv.nodeColor(gv.nodeColor());
-                gv.linkColor(gv.linkColor())
-                  .linkWidth(gv.linkWidth())
-                  .linkDirectionalParticles(gv.linkDirectionalParticles())
-                  .linkDirectionalParticleSpeed(gv.linkDirectionalParticleSpeed());
+                // 仅重绘画布
+                (gv as any).refresh();
+                
                 onSelectionChange?.();
               }
             })
@@ -1445,12 +1443,42 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             
           gvRef.current = gv;
 
+          // 彻底禁用交互时的仿真重加热，防止点击或选择时节点位移
+          (gv as any).d3ReheatSimulation(false);
+
           // 优化力导向图参数，减小重力和运动幅度，使其更稳定
           gv.d3AlphaDecay(0.08); // 加快仿真冷却速度，默认约 0.02
           gv.d3VelocityDecay(0.6); // 增加摩擦力/阻尼，减少抖动，默认 0.4
           gv.d3Force('charge').strength(-80); // 减小排斥力，减少剧烈扩散，原值 -150
           gv.d3Force('link').distance(80); // 稍微缩短边长，使结构更紧凑
           gv.d3Force('center').strength(0.1); // 增加向心力强度，防止节点飘走
+          
+          // 彻底解决点击或操作时图表抖动的问题
+          (gv as any).d3AlphaTarget(0); // 确保交互不会自动大幅提升 alpha
+          (gv as any).d3AlphaMin(0.005); // 仿真达到这个阈值即停止，默认很小
+          
+          // 当仿真停止时，固定所有节点的位置，防止后续交互导致位移
+          (gv as any).onEngineStop(() => {
+            const { nodes } = gv.graphData();
+            nodes.forEach((node: any) => {
+              node.fx = node.x;
+              node.fy = node.y;
+            });
+            // 彻底禁用排斥力强度，确保布局稳定后不再受力场影响
+            gv.d3Force('charge').strength(0);
+          });
+
+          // 为了支持拖拽同时保持固定，需要处理拖拽事件
+          (gv as any).onNodeDrag((node: any, translate: any) => {
+            node.fx = translate.x;
+            node.fy = translate.y;
+          });
+          (gv as any).onNodeDragEnd((node: any) => {
+            node.fx = node.x;
+            node.fy = node.y;
+            // 拖拽结束后强制停止仿真，防止其余节点位移
+            (gv as any).d3Alpha(0);
+          });
           
           const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
           const nodes = (d.nodes || []).map((n: any) => ({
@@ -1618,7 +1646,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         
         gv.graphData({ nodes: nodesG, links: linksG });
         
-        // Reset simulation params to ensure edges are rendered but nodes stay fixed
+        // 当有新数据载入时，恢复排斥力以允许初始布局计算
+        if (nodesG.length > 0) {
+          gv.d3Force('charge').strength(-80);
+        }
       }
     }, [dataVersion, sketchModel.editor, pushHistory]);
     return null;
