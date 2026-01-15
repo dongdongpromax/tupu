@@ -10,7 +10,7 @@ import './index.less';
 
 import Header from './Header';
 import Icon from '@app/components/Icon';
-import logo from '@app/static/images/etuo.png';
+import logo from '@app/static/images/etuo2.png';
 import { useI18n } from '@vesoft-inc/i18n';
 import llm from '@app/stores/llm';
 const { Content, Sider } = Layout;
@@ -32,9 +32,13 @@ const MainPage = () => {
         style={{ background: '#001529' }}
       >
         <div className="siderContent">
-          <Link to="/welcome" className="siderLogo">
+          <Link
+            to="/welcome"
+            className="siderLogo"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
             {/* <img src={logo} alt="logo" height={32} /> */}
-            <img src={logo} alt="logo" width={120}/>
+            <img src={logo} alt="logo" width={140} />
           </Link>
           <SidebarMenu />
         </div>
@@ -93,14 +97,6 @@ const SidebarMenu = () => {
       })),
     [currentLocale],
   );
-  return (
-    <Menu
-      mode="inline"
-      theme="dark"
-      className="studioMenu"
-      selectedKeys={[activeKey]}
-      items={items}
-    />
-  );
+  return <Menu mode="inline" theme="dark" className="studioMenu" selectedKeys={[activeKey]} items={items} />;
 };
 export default MainPage;
