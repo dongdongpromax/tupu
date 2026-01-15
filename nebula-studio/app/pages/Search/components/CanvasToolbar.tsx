@@ -12,6 +12,7 @@ interface Props {
   onFullscreen: () => void;
   onGetThumbnail: () => Promise<string>;
   viewMode?: string;
+  disabled?: boolean;
 }
 
 const layouts = [
@@ -33,6 +34,7 @@ const CanvasToolbar: React.FC<Props> = ({
   onFullscreen,
   onGetThumbnail,
   viewMode,
+  disabled,
 }) => {
   const [thumbnailUrl, setThumbnailUrl] = useState<string>('');
   const [loading, setLoading] = useState(false);
@@ -42,6 +44,7 @@ const CanvasToolbar: React.FC<Props> = ({
   }
 
   const handleThumbnailVisibleChange = async (visible: boolean) => {
+    if (disabled) return;
     if (visible) {
       setLoading(true);
       try {
@@ -60,13 +63,17 @@ const CanvasToolbar: React.FC<Props> = ({
       <div className={styles.toolbarItem}>
         <Popover
           placement="left"
+          trigger={disabled ? [] : 'hover'}
           content={
             <div className={styles.layoutList}>
               {layouts.map((l) => (
                 <div
                   key={l.value}
                   className={`${styles.layoutItem} ${layout === l.value ? styles.active : ''}`}
-                  onClick={() => onLayoutChange(l.value)}
+                  onClick={() => {
+                    if (disabled) return;
+                    onLayoutChange(l.value);
+                  }}
                 >
                   {l.label}
                 </div>
@@ -74,7 +81,7 @@ const CanvasToolbar: React.FC<Props> = ({
             </div>
           }
         >
-          <div className={styles.layoutSelect}>
+          <div className={styles.layoutSelect} style={disabled ? { cursor: 'not-allowed', opacity: 0.5 } : undefined}>
             <Icon type="icon-Thumbnail-graphView" className={styles.mainIcon} />
             <Icon type="icon-list-down" className={styles.displayIcon} />
           </div>
@@ -82,19 +89,31 @@ const CanvasToolbar: React.FC<Props> = ({
       </div>
       
       <Tooltip title="全屏" placement="left">
-        <div className={styles.toolbarItem} onClick={onFullscreen}>
+        <div
+          className={styles.toolbarItem}
+          style={disabled ? { cursor: 'not-allowed', opacity: 0.5 } : undefined}
+          onClick={disabled ? undefined : onFullscreen}
+        >
           <Icon type="icon-Thumbnail-fullscreen" />
         </div>
       </Tooltip>
       
       <Tooltip title="放大图表" placement="left">
-        <div className={styles.toolbarItem} onClick={onZoomIn}>
+        <div
+          className={styles.toolbarItem}
+          style={disabled ? { cursor: 'not-allowed', opacity: 0.5 } : undefined}
+          onClick={disabled ? undefined : onZoomIn}
+        >
           <Icon type="icon-Thumbnail-zoomin" />
         </div>
       </Tooltip>
       
       <Tooltip title="缩小图表" placement="left">
-        <div className={styles.toolbarItem} onClick={onZoomOut}>
+        <div
+          className={styles.toolbarItem}
+          style={disabled ? { cursor: 'not-allowed', opacity: 0.5 } : undefined}
+          onClick={disabled ? undefined : onZoomOut}
+        >
           <Icon type="icon-Thumbnail-zoomout" />
         </div>
       </Tooltip>
@@ -102,7 +121,7 @@ const CanvasToolbar: React.FC<Props> = ({
       <Popover
         placement="left"
         title="缩略图"
-        trigger="hover"
+        trigger={disabled ? [] : 'hover'}
         onOpenChange={handleThumbnailVisibleChange}
         content={
           <div style={{ width: 200, height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f2f5' }}>
@@ -116,7 +135,11 @@ const CanvasToolbar: React.FC<Props> = ({
           </div>
         }
       >
-        <div className={styles.toolbarItem} onClick={onFitView}>
+        <div
+          className={styles.toolbarItem}
+          style={disabled ? { cursor: 'not-allowed', opacity: 0.5 } : undefined}
+          onClick={disabled ? undefined : onFitView}
+        >
           <Icon type="icon-Thumbnail-pack_up2" />
         </div>
       </Popover>

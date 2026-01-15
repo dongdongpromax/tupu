@@ -425,8 +425,6 @@ const SearchPage: React.FC = () => {
     isClustered: false,
   });
 
-  const [isSizeByWeight, setIsSizeByWeight] = useState(false);
-
   const handleSelectionChange = useCallback(() => {
     if (viewMode === '3d' && threeViewRef.current) {
       const status = threeViewRef.current.getSelectionStatus();
@@ -443,11 +441,9 @@ const SearchPage: React.FC = () => {
 
   const handleSetNodeSizeByWeight = useCallback(() => {
     sketchViewRef.current?.setNodeSizeByWeight();
-    setIsSizeByWeight(true);
   }, []);
   const handleResetNodeSize = useCallback(() => {
     sketchViewRef.current?.resetNodeSize();
-    setIsSizeByWeight(false);
   }, []);
   const handleEdgeClustering = useCallback(() => sketchViewRef.current?.clusterEdges(), []);
   const handleCancelEdgeClustering = useCallback(() => sketchViewRef.current?.cancelClusterEdges(), []);
@@ -527,7 +523,7 @@ const SearchPage: React.FC = () => {
           }
           setHoverType(t);
         }} 
-        disabled={viewMode === '3d'} 
+        disabled={!hasData || viewMode === '3d'} 
       />
 
       {hoverType && (
@@ -577,6 +573,7 @@ const SearchPage: React.FC = () => {
               sketchViewRef.current?.applyOverview(val);
             }
           }}
+          disabled={!hasData}
           onSetNodeSizeByWeight={handleSetNodeSizeByWeight}
           onResetNodeSize={handleResetNodeSize}
           onEdgeClustering={handleEdgeClustering}
@@ -600,7 +597,6 @@ const SearchPage: React.FC = () => {
           hasMultiSelection={selectionStatus.hasMultiSelection}
           canUndo={selectionStatus.canUndo}
           canRedo={selectionStatus.canRedo}
-          isSizeByWeight={isSizeByWeight}
         />
 
         <GraphCanvas
@@ -722,6 +718,7 @@ const SearchPage: React.FC = () => {
         <CanvasToolbar
           layout={layout}
           viewMode={viewMode}
+          disabled={!hasData}
           onLayoutChange={(val) => {
             setLayout(val);
             if (viewMode === '3d') {
