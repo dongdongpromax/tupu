@@ -486,17 +486,6 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void; isClustered?: boolean }>
 
   return (
     <div className={styles.graphAlgoPanel} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      {!isClustered && (
-        <div style={{ marginBottom: 16 }}>
-          <Alert
-            message="请先进行边聚合"
-            description="当前图谱未发现聚合边，请先在工具栏执行“聚合所有边”或“聚合选中边”后再进行图算法计算。"
-            type="warning"
-            showIcon
-            icon={<InfoCircleOutlined />}
-          />
-        </div>
-      )}
       <div style={{ padding: '0 0 12px 0' }}>
         <Input
           placeholder="路径"

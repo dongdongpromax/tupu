@@ -10,7 +10,7 @@ import './index.less';
 
 import Header from './Header';
 import Icon from '@app/components/Icon';
-import logo from '@app/static/images/studio_logo.png';
+import logo from '@app/static/images/etuo.png';
 import { useI18n } from '@vesoft-inc/i18n';
 import llm from '@app/stores/llm';
 const { Content, Sider } = Layout;
@@ -33,7 +33,8 @@ const MainPage = () => {
       >
         <div className="siderContent">
           <Link to="/welcome" className="siderLogo">
-            <img src={logo} alt="logo" height={32} />
+            {/* <img src={logo} alt="logo" height={32} /> */}
+            <img src={logo} alt="logo" width={120}/>
           </Link>
           <SidebarMenu />
         </div>
