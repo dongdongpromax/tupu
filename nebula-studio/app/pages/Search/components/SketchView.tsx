@@ -125,7 +125,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               color: n.fill,
               fill: n.fill,
               strokeColor: n.strokeColor,
-              val: n.val || 5,
+              val: n.val || 7,
               fx: null, 
               fy: null,
             };
@@ -452,7 +452,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       // Store original sizes if not already stored
       nodes.forEach((n: any) => {
         if (n._originalVal === undefined) {
-          n._originalVal = n.val || 4;
+          n._originalVal = n.val || 7;
         }
       });
 
@@ -463,8 +463,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       const maxWeight = Math.max(...weights.map(w => w.weight), 1);
-      const minSize = 4;
-      const maxSize = 16;
+      const minSize = 6;
+      const maxSize = 20;
 
       nodes.forEach((n: any) => {
         const weightObj = weights.find(w => w.id === n.id);
@@ -483,7 +483,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       if (!gv) return;
       const { nodes } = gv.graphData();
       nodes.forEach((n: any) => {
-        n.val = n._originalVal !== undefined ? n._originalVal : 4;
+        n.val = n._originalVal !== undefined ? n._originalVal : 7;
       });
       gv.nodeVal(gv.nodeVal()); // Update visual only
       onSelectionChange?.();
@@ -1308,8 +1308,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 }
               }
             })
-            .nodeVal(5)
-            .nodeRelSize(4)
+            .nodeVal(7)
+            .nodeRelSize(5)
             .linkSource('source')
             .linkTarget('target')
             .linkColor((link: any) => link.showSelected ? '#1890ff' : '#999')
@@ -1321,7 +1321,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             .linkDirectionalParticleWidth(4)
             .nodePointerAreaPaint((node: any, color: string, ctx: CanvasRenderingContext2D) => {
               ctx.fillStyle = color;
-              const r = 5;
+              const r = 7;
               ctx.beginPath();
               ctx.arc(node.x, node.y, r + 2, 0, 2 * Math.PI, false);
               ctx.fill();
@@ -1344,7 +1344,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 node.showSelected = true;
               }
               // 仅重绘画布，不触发仿真重加热
-              (gv as any).refresh();
+              gv.nodeColor(gv.nodeColor());
+              gv.linkColor(gv.linkColor());
               
               onSelectionChange?.();
             })
@@ -1358,7 +1359,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 link.showSelected = true;
               }
               // 仅重绘画布
-              (gv as any).refresh();
+              gv.nodeColor(gv.nodeColor());
+              gv.linkColor(gv.linkColor());
               
               onSelectionChange?.();
             })
@@ -1384,7 +1386,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
               if (changed) {
                 // 仅重绘画布
-                (gv as any).refresh();
+                gv.nodeColor(gv.nodeColor());
+                gv.linkColor(gv.linkColor());
                 
                 onSelectionChange?.();
               }
@@ -1405,8 +1408,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              })
             .nodeCanvasObject((node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
                const label = node.name || node.label || '';
-               // Use node.val for radius if it exists, otherwise default to 5
-               const r = node.val || 5;
+               // Use node.val for radius if it exists, otherwise default to 7
+               const r = node.val || 7;
                
                // Font size should be responsive to zoom, but with a maximum size to avoid overwhelming the view
                // 12 / globalScale means it's always roughly 12px on screen

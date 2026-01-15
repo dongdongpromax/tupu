@@ -54,7 +54,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
 
     // Config based on quality
     if (quality === 'high') {
-      Graph3D.nodeRelSize(4)
+      Graph3D.nodeRelSize(6)
         .nodeResolution(32)
         .linkWidth(1)
         .linkResolution(24)
@@ -64,7 +64,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
       // In high quality mode, use custom material for nodes to make them look better (shiny)
       Graph3D.nodeThreeObject((node: any) => {
         const color = node.color || '#1890ff';
-        const val = node.val || 10;
+        const val = node.val || 14;
         const size = val * 0.5; // Scale size
         
         let geometry = geometryCache.get(size);
@@ -87,7 +87,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
         return new THREE.Mesh(geometry, material);
       });
     } else {
-      Graph3D.nodeRelSize(3)
+      Graph3D.nodeRelSize(5)
         .nodeResolution(8)
         .linkWidth(0.5)
         .linkResolution(6)
