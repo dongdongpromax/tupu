@@ -167,7 +167,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              gv.graphData({ nodes, links });
           } else if (t === 'circle') {
              const n = nodes.length;
-             const r = 200 + n * 5; 
+             const r = 250 + n * 8; 
              nodes.forEach((node: any, i: number) => {
                const angle = (i / n) * 2 * Math.PI;
                node.fx = Math.cos(angle) * r;
@@ -178,7 +178,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
              const n = nodes.length;
              const cols = Math.ceil(Math.sqrt(n));
              const rows = Math.ceil(n / cols);
-             const gap = 150;
+             const gap = 200;
              nodes.forEach((node: any, i: number) => {
                const c = i % cols;
                const r = Math.floor(i / cols);
@@ -189,8 +189,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           } else if (t === 'neural') {
              const layers = 4; 
              const nodesPerLayer = Math.ceil(nodes.length / layers);
-             const gapX = 200;
-             const gapY = 80;
+             const gapX = 250;
+             const gapY = 120;
              nodes.forEach((node: any, i: number) => {
                const l = Math.floor(i / nodesPerLayer);
                const idxInLayer = i % nodesPerLayer;
@@ -205,7 +205,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 const others = nodes.slice(1);
                 const rings = 3;
                 const perRing = Math.ceil(others.length / rings);
-                const baseR = 150;
+                const baseR = 200;
                 others.forEach((node: any, i: number) => {
                    const ringIdx = Math.floor(i / perRing);
                    const idxInRing = i % perRing;
@@ -1449,12 +1449,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           // 彻底禁用交互时的仿真重加热，防止点击或选择时节点位移
           (gv as any).d3ReheatSimulation(false);
 
-          // 优化力导向图参数，减小重力和运动幅度，使其更稳定
-          gv.d3AlphaDecay(0.08); // 加快仿真冷却速度，默认约 0.02
-          gv.d3VelocityDecay(0.6); // 增加摩擦力/阻尼，减少抖动，默认 0.4
-          gv.d3Force('charge').strength(-80); // 减小排斥力，减少剧烈扩散，原值 -150
-          gv.d3Force('link').distance(80); // 稍微缩短边长，使结构更紧凑
-          gv.d3Force('center').strength(0.1); // 增加向心力强度，防止节点飘走
+          // 优化力导向图参数，增加节点间距，使其更分散
+          gv.d3AlphaDecay(0.04); // 减慢仿真冷却速度，让节点有更多时间扩散，默认约 0.02
+          gv.d3VelocityDecay(0.4); // 恢复默认阻尼，增加运动灵活性，原值 0.6
+          gv.d3Force('charge').strength(-150); // 增加排斥力，让节点更分散，原值 -80
+          gv.d3Force('link').distance(120); // 增加边长，拉开节点距离，原值 80
+          gv.d3Force('center').strength(0.05); // 减小向心力强度，防止节点过于向中心靠拢，原值 0.1
           
           // 彻底解决点击或操作时图表抖动的问题
           (gv as any).d3AlphaTarget(0); // 确保交互不会自动大幅提升 alpha

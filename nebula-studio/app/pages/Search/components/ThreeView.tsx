@@ -202,7 +202,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
       if ((type || 'sphere') === 'grid3d') {
         const n = gd.nodes.length || 1;
         const s = Math.ceil(Math.cbrt(n));
-        const spacing = 40;
+        const spacing = 60;
         gd.nodes.forEach((node: any, i: number) => {
           const x = i % s;
           const y = Math.floor(i / s) % s;
@@ -213,7 +213,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
         });
       } else {
         const n = gd.nodes.length || 1;
-        const radius = 80;
+        const radius = 120;
         gd.nodes.forEach((node: any, i: number) => {
           const theta = (2 * Math.PI * i) / n;
           const phi = Math.acos(2 * (i + 1) / (n + 1) - 1);
