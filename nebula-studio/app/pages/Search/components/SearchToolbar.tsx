@@ -286,8 +286,8 @@ const SearchToolbar: React.FC<{
                   <Popover
                     content={renderNStepContent()}
                     title="N步节点检测"
-                    trigger="click"
-                    open={nStepOpen}
+                    trigger={hasSelection ? 'click' : []}
+                    open={hasSelection ? nStepOpen : false}
                     onOpenChange={setNStepOpen}
                   >
                     <Tooltip title="N步节点检测">
