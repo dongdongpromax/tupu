@@ -21,7 +21,7 @@ import SearchToolbar from './components/SearchToolbar';
 import GraphCanvas, { MenuState } from './components/GraphCanvas';
 import SketchView, { SketchViewHandle } from './components/SketchView';
 import ThreeView, { ThreeViewHandle } from './components/ThreeView';
-import SpaceSelect from './components/SpaceSelect';
+import SpaceSelect from '../SpaceSelect';
 import { getDisplayName } from './utils/display';
 
 export type OperationType =
