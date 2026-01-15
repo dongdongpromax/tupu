@@ -970,29 +970,82 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
     }, [pushHistory, message, onSelectionChange]);
 
     const hideOthers = useCallback(() => {
-      pushHistory();
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
-      const selectedIds = new Set(nodes.filter((n: any) => n.showSelected).map((n: any) => n.id));
+      
+      // 1. 识别选中的节点和边
+      const selectedNodes = nodes.filter((n: any) => n.showSelected);
+      const selectedLinks = links.filter((l: any) => l.showSelected);
 
-      const newNodes = nodes.filter((n: any) => selectedIds.has(n.id));
-      const newLinks = links.filter((l: any) => {
-        const s = typeof l.source === 'object' ? l.source.id : l.source;
-        const t = typeof l.target === 'object' ? l.target.id : l.target;
-        return selectedIds.has(s) && selectedIds.has(t);
+      if (selectedNodes.length === 0 && selectedLinks.length === 0) {
+        message.warning('请先选择要保留的节点或边');
+        return;
+      }
+
+      pushHistory();
+      
+      // 2. 收集需要保留的节点 ID（选中的节点 + 选中边的端点）
+      // 使用 Set 存储以提高查询效率，同时兼容 id 和 uuid，统一转为字符串处理
+      const keepNodeIds = new Set<string>();
+      selectedNodes.forEach((n: any) => {
+        if (n.id !== undefined && n.id !== null) keepNodeIds.add(n.id.toString());
+        if (n.uuid !== undefined && n.uuid !== null) keepNodeIds.add(n.uuid.toString());
+      });
+      
+      selectedLinks.forEach((l: any) => {
+        const s = typeof l.source === 'object' ? (l.source.id || l.source.uuid) : l.source;
+        const t = typeof l.target === 'object' ? (l.target.id || l.target.uuid) : l.target;
+        if (s !== undefined && s !== null) keepNodeIds.add(s.toString());
+        if (t !== undefined && t !== null) keepNodeIds.add(t.toString());
       });
 
-      // Fix node positions to prevent "jumping" when data updates
+      // 3. 过滤出新的节点和边
+      const newNodes = nodes.filter((n: any) => {
+        const idStr = n.id?.toString();
+        const uuidStr = n.uuid?.toString();
+        return (idStr && keepNodeIds.has(idStr)) || (uuidStr && keepNodeIds.has(uuidStr));
+      });
+
+      const newLinks = links.filter((l: any) => {
+        const s = typeof l.source === 'object' ? (l.source.id || l.source.uuid) : l.source;
+        const t = typeof l.target === 'object' ? (l.target.id || l.target.uuid) : l.target;
+        return s !== undefined && t !== undefined && keepNodeIds.has(s.toString()) && keepNodeIds.has(t.toString());
+      });
+
+      // 4. 锁定位置，防止跳动
       newNodes.forEach((n: any) => {
         n.fx = n.x;
         n.fy = n.y;
       });
 
+      // 5. 更新画布数据
       gv.graphData({ nodes: newNodes, links: newLinks });
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      if (newNodes.length <= 2) {
+        const focus = selectedNodes[0] || newNodes[0];
+        if (focus?.x !== undefined && focus?.y !== undefined) {
+          gv.centerAt(focus.x, focus.y, 300);
+        }
+      } else {
+        (gv as any).zoomToFit?.(300, 120);
+        setTimeout(() => {
+          if (gv.zoom() > 2) gv.zoom(1.5, 200);
+        }, 320);
+      }
+
+      // 6. 停止仿真并触发重绘，确保样式（如选中高亮）正确显示
+      const _gv = gv as any; 
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); 
+      if (_gv.d3Force) _gv.d3Force("charge").strength(0); 
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+
+      // 强制触发重绘以应用选中状态样式
+      gv.nodeColor(gv.nodeColor());
+      gv.linkColor(gv.linkColor());
+
+      // 7. 通知父组件选择状态已变更
       onSelectionChange?.();
-    }, [pushHistory, onSelectionChange]);
+    }, [pushHistory, onSelectionChange, message]);
 
     const undo = useCallback(() => {
       if (historyRef.current.length === 0) return;

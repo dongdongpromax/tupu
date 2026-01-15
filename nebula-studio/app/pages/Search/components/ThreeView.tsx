@@ -6,6 +6,7 @@
 import React, { useEffect, forwardRef, useImperativeHandle, useRef } from 'react';
 import ForceGraph3D from '3d-force-graph';
 import * as THREE from 'three';
+import { message } from 'antd';
 
 export interface ThreeViewHandle {
   applyOverview: (type?: string, params?: { maxNodes: number; maxEdges: number }) => void;
@@ -16,6 +17,8 @@ export interface ThreeViewHandle {
   reheat: () => void;
   selectByTag: (tag: string) => void;
   selectByEdgeType: (type: string) => void;
+  hideOthers: () => void;
+  getSelectionStatus: () => { hasSelection: boolean; selectedNodes: number; selectedEdges: number };
 }
 
 interface Props {
@@ -26,9 +29,10 @@ interface Props {
   dataVersion: number;
   onReady: (inst: any) => void;
   onNodeRightClick: (node: any, ev: MouseEvent) => void;
+  onSelectionChange?: () => void;
 }
 
-const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, viewMode, quality, dataVersion, onReady, onNodeRightClick }, ref) => {
+const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, viewMode, quality, dataVersion, onReady, onNodeRightClick, onSelectionChange }, ref) => {
   // ForceGraph3D 实例引用
   const instRef = useRef<any>(null);
   useEffect(() => {
@@ -118,13 +122,83 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
         </div>
       `;
     });
-    Graph3D.nodeColor((n: any) => n.color);
-    Graph3D.linkColor((l: any) => l.color || '#999999');
+    Graph3D.nodeColor((n: any) => {
+      if (n.showSelected) return '#1890ff';
+      return n.color;
+    });
+    Graph3D.linkColor((l: any) => {
+      if (l.showSelected) return '#1890ff';
+      return l.color || '#999999';
+    });
     // Graph3D.linkDirectionalArrowLength(3);
     // Graph3D.linkDirectionalArrowRelPos(0.9);
     Graph3D.cooldownTicks(90);
     Graph3D.backgroundColor('#000000');
     Graph3D.enableNodeDrag(true);
+
+    // Selection handlers for 3D
+    Graph3D.onNodeClick((node: any, event: MouseEvent) => {
+      const inst = instRef.current;
+      if (!inst) return;
+      const { nodes, links } = inst.graphData();
+      
+      if (event.ctrlKey || event.altKey || event.metaKey) {
+        node.showSelected = !node.showSelected;
+      } else {
+        nodes.forEach((n: any) => (n.showSelected = false));
+        links.forEach((l: any) => (l.showSelected = false));
+        node.showSelected = true;
+      }
+      
+      // Refresh colors
+      inst.nodeColor(inst.nodeColor());
+      inst.linkColor(inst.linkColor());
+      onSelectionChange?.();
+    });
+
+    Graph3D.onLinkClick((link: any, event: MouseEvent) => {
+      const inst = instRef.current;
+      if (!inst) return;
+      const { nodes, links } = inst.graphData();
+      
+      if (event.ctrlKey || event.altKey || event.metaKey) {
+        link.showSelected = !link.showSelected;
+      } else {
+        nodes.forEach((n: any) => (n.showSelected = false));
+        links.forEach((l: any) => (l.showSelected = false));
+        link.showSelected = true;
+      }
+      
+      // Refresh colors
+      inst.nodeColor(inst.nodeColor());
+      inst.linkColor(inst.linkColor());
+      onSelectionChange?.();
+    });
+
+    Graph3D.onBackgroundClick(() => {
+      const inst = instRef.current;
+      if (!inst) return;
+      const { nodes, links } = inst.graphData();
+      let changed = false;
+      nodes.forEach((n: any) => {
+        if (n.showSelected) {
+          n.showSelected = false;
+          changed = true;
+        }
+      });
+      links.forEach((l: any) => {
+        if (l.showSelected) {
+          l.showSelected = false;
+          changed = true;
+        }
+      });
+      if (changed) {
+        inst.nodeColor(inst.nodeColor());
+        inst.linkColor(inst.linkColor());
+        onSelectionChange?.();
+      }
+    });
+
     // 节点右键：透传给上层用于统一显示菜单
     Graph3D.onNodeRightClick((node: any, ev: MouseEvent) => {
       ev.preventDefault();
@@ -259,34 +333,136 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
     selectByTag: (tag: string) => {
       const inst = instRef.current;
       if (!inst) return;
-      const { nodes, links } = inst.graphData();
+      const { nodes } = inst.graphData();
+      let found = false;
       nodes.forEach((node: any) => {
         const nodeTag = node.tag || node.name || 'default';
-        if (!node.originColor) node.originColor = node.color;
         if (nodeTag === tag) {
-          node.color = node.originColor;
-        } else {
-          node.color = 'rgba(255,255,255,0.1)';
+          node.showSelected = true;
+          found = true;
         }
       });
-      inst.graphData({ nodes, links });
+      if (found) {
+        inst.nodeColor(inst.nodeColor());
+        onSelectionChange?.();
+      }
     },
     selectByEdgeType: (type: string) => {
       const inst = instRef.current;
       if (!inst) return;
-      const { nodes, links } = inst.graphData();
+      const { links } = inst.graphData();
+      let found = false;
       links.forEach((link: any) => {
-        if (link.type === type) {
-          link.color = '#ff4d4f';
-          link.width = 2;
-        } else {
-          link.color = 'rgba(255,255,255,0.1)';
-          link.width = 0.5;
+        if (link.type === type || link.label === type) {
+          link.showSelected = true;
+          found = true;
         }
       });
-      inst.graphData({ nodes, links });
+      if (found) {
+        inst.linkColor(inst.linkColor());
+        onSelectionChange?.();
+      }
+    },
+    hideOthers: () => {
+      const inst = instRef.current;
+      if (!inst) return;
+      const { nodes, links } = inst.graphData();
+      
+      // 1. 识别选中的节点和边
+      const selectedNodes = nodes.filter((n: any) => n.showSelected);
+      const selectedLinks = links.filter((l: any) => l.showSelected);
+      
+      if (selectedNodes.length === 0 && selectedLinks.length === 0) {
+        message.warning('请先选择要保留的节点或边');
+        return;
+      }
+
+      // 2. 收集需要保留的节点 ID（选中的节点 + 选中边的端点）
+      // 统一转为字符串处理以避免类型不一致问题
+      const keepNodeIds = new Set<string>();
+      selectedNodes.forEach((n: any) => {
+        if (n.id !== undefined && n.id !== null) keepNodeIds.add(n.id.toString());
+        if (n.uuid !== undefined && n.uuid !== null) keepNodeIds.add(n.uuid.toString());
+      });
+      
+      selectedLinks.forEach((l: any) => {
+        const s = typeof l.source === 'object' ? (l.source.id || l.source.uuid) : l.source;
+        const t = typeof l.target === 'object' ? (l.target.id || l.target.uuid) : l.target;
+        if (s !== undefined && s !== null) keepNodeIds.add(s.toString());
+        if (t !== undefined && t !== null) keepNodeIds.add(t.toString());
+      });
+
+      // 3. 过滤出新的节点和边
+      const newNodes = nodes.filter((n: any) => {
+        const idStr = n.id?.toString();
+        const uuidStr = n.uuid?.toString();
+        return (idStr && keepNodeIds.has(idStr)) || (uuidStr && keepNodeIds.has(uuidStr));
+      });
+
+      const newLinks = links.filter((l: any) => {
+        const s = typeof l.source === 'object' ? (l.source.id || l.source.uuid) : l.source;
+        const t = typeof l.target === 'object' ? (l.target.id || l.target.uuid) : l.target;
+        return s !== undefined && t !== undefined && keepNodeIds.has(s.toString()) && keepNodeIds.has(t.toString());
+      });
+
+      // 4. 锁定位置，防止跳动
+      newNodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+        n.fz = n.z;
+      });
+
+      // 5. 更新画布数据
+      inst.graphData({ nodes: newNodes, links: newLinks });
+      if (newNodes.length <= 2) {
+        const focus = selectedNodes[0] || newNodes[0];
+        const lookAt = { x: focus?.x || 0, y: focus?.y || 0, z: focus?.z || 0 };
+        const pos = inst.cameraPosition();
+        inst.cameraPosition({ x: pos.x, y: pos.y, z: pos.z }, lookAt, 300);
+      } else {
+        inst.zoomToFit?.(300, 120);
+        setTimeout(() => {
+          const focus = selectedNodes[0] || newNodes[0];
+          const lookAt = { x: focus?.x || 0, y: focus?.y || 0, z: focus?.z || 0 };
+          const pos = inst.cameraPosition();
+          const dx = pos.x - lookAt.x;
+          const dy = pos.y - lookAt.y;
+          const dz = pos.z - lookAt.z;
+          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0;
+          const minDist = 180;
+          if (dist > 0 && dist < minDist) {
+            const scale = minDist / dist;
+            inst.cameraPosition(
+              { x: lookAt.x + dx * scale, y: lookAt.y + dy * scale, z: lookAt.z + dz * scale },
+              lookAt,
+              200,
+            );
+          } else if (dist === 0) {
+            inst.cameraPosition({ x: lookAt.x, y: lookAt.y, z: lookAt.z + minDist }, lookAt, 200);
+          }
+        }, 320);
+      }
+
+      // 6. 强制重绘颜色以应用选中状态高亮
+      inst.nodeColor(inst.nodeColor());
+      inst.linkColor(inst.linkColor());
+
+      // 7. 通知父组件
+      onSelectionChange?.();
+    },
+    getSelectionStatus: () => {
+      const inst = instRef.current;
+      if (!inst) return { hasSelection: false, selectedNodes: 0, selectedEdges: 0 };
+      const { nodes, links } = inst.graphData();
+      const selectedNodes = nodes.filter((n: any) => n.showSelected);
+      const selectedEdges = links.filter((l: any) => l.showSelected);
+      return {
+        hasSelection: selectedNodes.length > 0 || selectedEdges.length > 0,
+        selectedNodes: selectedNodes.length,
+        selectedEdges: selectedEdges.length,
+      };
     }
-  }), []);
+  }), [onSelectionChange, sketchModel.editor]);
 
   if (viewMode !== '3d') return null;
 

@@ -428,10 +428,18 @@ const SearchPage: React.FC = () => {
   const [isSizeByWeight, setIsSizeByWeight] = useState(false);
 
   const handleSelectionChange = useCallback(() => {
-    if (sketchViewRef.current) {
+    if (viewMode === '3d' && threeViewRef.current) {
+      const status = threeViewRef.current.getSelectionStatus();
+      setSelectionStatus((prev) => ({
+        ...prev,
+        hasSelection: status.hasSelection,
+        selectedNodes: status.selectedNodes,
+        selectedEdges: status.selectedEdges,
+      }));
+    } else if (sketchViewRef.current) {
       setSelectionStatus(sketchViewRef.current.getSelectionStatus());
     }
-  }, []);
+  }, [viewMode]);
 
   const handleSetNodeSizeByWeight = useCallback(() => {
     sketchViewRef.current?.setNodeSizeByWeight();
@@ -449,8 +457,20 @@ const SearchPage: React.FC = () => {
   const handleNStepDetection = useCallback((params: any) => sketchViewRef.current?.nStepDetection(params), []);
   const handleEdgeClusteringSelected = useCallback(() => sketchViewRef.current?.clusterEdgesSelected(), []);
   const handleCancelEdgeClusteringSelected = useCallback(() => sketchViewRef.current?.cancelClusterEdgesSelected(), []);
-  const handleHideSelected = useCallback(() => sketchViewRef.current?.hideSelected(), []);
-  const handleHideOthers = useCallback(() => sketchViewRef.current?.hideOthers(), []);
+  const handleHideSelected = useCallback(() => {
+    if (viewMode === '3d') {
+      // ThreeView currently doesn't have hideSelected, but we can add it later if needed
+    } else {
+      sketchViewRef.current?.hideSelected();
+    }
+  }, [viewMode]);
+  const handleHideOthers = useCallback(() => {
+    if (viewMode === '3d') {
+      threeViewRef.current?.hideOthers();
+    } else {
+      sketchViewRef.current?.hideOthers();
+    }
+  }, [viewMode]);
   const handleUndo = useCallback(() => sketchViewRef.current?.undo(), []);
   const handleRedo = useCallback(() => sketchViewRef.current?.redo(), []);
   const handleSearch = useCallback((val: string) => sketchViewRef.current?.search(val), []);
@@ -717,17 +737,23 @@ const SearchPage: React.FC = () => {
           onGetThumbnail={handleGetThumbnail}
         />
 
-        {viewMode !== '3d' && (
-          <SchemaPanel 
-            data={sketchModel.editor?.schema?.getData?.() || ({ nodes: [], lines: [] } as any)} 
-            onTagClick={(tag) => {
+        <SchemaPanel 
+          data={sketchModel.editor?.schema?.getData?.() || ({ nodes: [], lines: [] } as any)} 
+          onTagClick={(tag) => {
+            if (viewMode === '3d') {
+              threeViewRef.current?.selectByTag(tag);
+            } else {
               sketchViewRef.current?.selectByTag(tag);
-            }}
-            onEdgeClick={(type) => {
+            }
+          }}
+          onEdgeClick={(type) => {
+            if (viewMode === '3d') {
+              threeViewRef.current?.selectByEdgeType(type);
+            } else {
               sketchViewRef.current?.selectByEdgeType(type);
-            }}
-          />
-        )}
+            }
+          }}
+        />
       </div>
       <Drawer
         title={intl.get('common.property')}
