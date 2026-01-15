@@ -460,17 +460,6 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void; isClustered?: boolean }>
         </div>
         
         <div style={{ flex: 1, overflowY: 'auto' }}>
-          {!isClustered && (
-            <div style={{ marginBottom: 16 }}>
-              <Alert
-                message="请先进行边聚合"
-                description="当前图谱未发现聚合边，请先在工具栏执行“聚合所有边”或“聚合选中边”后再进行图算法计算。"
-                type="warning"
-                showIcon
-                icon={<InfoCircleOutlined />}
-              />
-            </div>
-          )}
           <Form form={form} layout="vertical">
             {renderFormContent()}
           </Form>
@@ -478,7 +467,7 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void; isClustered?: boolean }>
 
         <div className={styles.panelFooter} style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #f0f0f0', textAlign: 'right' }}>
           <Button onClick={onCancel} style={{ marginRight: 8 }}>取消</Button>
-          <Button type="primary" onClick={handleRun} disabled={!isClustered}>运行</Button>
+          <Button type="primary" onClick={handleRun}>运行</Button>
         </div>
       </div>
     );
