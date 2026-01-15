@@ -249,11 +249,10 @@ const SearchToolbar: React.FC<{
               <div className={styles.toolGroup}>
                 <span className={styles.toolLabel}>{intl.get('search.auto')}</span>
                 <Space.Compact>
-                  <Tooltip title={isSizeByWeight ? "恢复点的大小" : "根据出入度权重动态调整点大小"}>
+                  <Tooltip title={"根据出入度权重动态调整点大小"}>
                     <Button 
-                      type={isSizeByWeight ? "primary" : "default"}
                       icon={<Icon type="icon-topbar-autoSize" />} 
-                      onClick={() => isSizeByWeight ? onResetNodeSize() : onSetNodeSizeByWeight()} 
+                      onClick={() => onSetNodeSizeByWeight()} 
                     />
                   </Tooltip>
                   <Tooltip title="重置点的大小">

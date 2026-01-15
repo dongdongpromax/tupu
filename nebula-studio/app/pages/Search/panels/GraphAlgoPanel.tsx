@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Tooltip, Form, Input, Button, InputNumber, Select, Checkbox, Row, Col, Alert } from 'antd';
-import { QuestionCircleOutlined, RightOutlined, SearchOutlined, LeftOutlined, CalendarOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { Tooltip, Form, Input, Button, InputNumber, Select, Checkbox, Row, Col } from 'antd';
+import { QuestionCircleOutlined, RightOutlined, SearchOutlined, LeftOutlined, CalendarOutlined } from '@ant-design/icons';
 import styles from '../index.module.less';
 import { ALGO_CATEGORIES } from './graphAlgoConfig';
 
-const GraphAlgoPanel: React.FC<{ onCancel?: () => void; isClustered?: boolean }> = ({ onCancel, isClustered }) => {
+const GraphAlgoPanel: React.FC<{ onCancel?: () => void; isClustered?: boolean }> = ({ onCancel }) => {
   const [currentAlgo, setCurrentAlgo] = useState<any>(null);
   const [form] = Form.useForm();
   const [searchText, setSearchText] = useState('');
