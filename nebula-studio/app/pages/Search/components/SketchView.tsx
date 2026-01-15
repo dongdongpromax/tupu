@@ -162,6 +162,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           gv.dagMode(null);
 
           if (t === 'force') {
+             // 恢复仿真参数，允许力导向布局计算
+             gv.d3Force('charge').strength(-150);
+             gv.cooldownTicks(90);
              gv.graphData({ nodes, links });
              // 强制预热仿真，确保节点位置更新
              gv.d3ReheatSimulation();
@@ -252,6 +255,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (gv) {
         gv.dagMode(null);
+        // 恢复仿真参数，允许力导向布局计算
+        gv.d3Force('charge').strength(-150);
+        gv.cooldownTicks(90);
+        
         // Reset to normal data
         const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
         const nodes = (d.nodes || []).map((n: any) => ({
@@ -265,6 +272,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           color: n.fill,
           fill: n.fill,
           strokeColor: n.strokeColor,
+          fx: null, // 解锁位置
+          fy: null,
         }));
         const links = (d.lines || []).map((l: any) => ({
           id: l.uuid,
@@ -311,6 +320,11 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             color: n.fill,
             fill: n.fill,
             strokeColor: n.strokeColor,
+            // Keep position if possible
+            x: n.x,
+            y: n.y,
+            fx: n.x,
+            fy: n.y,
           }));
           const linksG = links.map((l: any) => ({
             id: l.uuid,
@@ -323,9 +337,11 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           gv.graphData({ nodes: nodesG, links: linksG });
         
         // 当有新数据载入时，恢复排斥力以允许初始布局计算
-        if (nodesG.length > 0) {
-          gv.d3Force('charge').strength(-80);
-        }
+        // if (nodesG.length > 0) {
+        //   gv.d3Force('charge').strength(-80);
+        // }
+
+          const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
           return;
         }
         const neighborIds = new Set<string>();
@@ -347,6 +363,11 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           color: n.fill,
           fill: n.fill,
           strokeColor: n.strokeColor,
+          // Keep position if possible
+          x: n.x,
+          y: n.y,
+          fx: n.x,
+          fy: n.y,
         }));
         const linksG = links.map((l: any) => ({
           id: l.uuid,
@@ -357,6 +378,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           target: l.to,
         }));
         gv.graphData({ nodes: nodesG, links: linksG });
+        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
       },
       [sketchModel.editor, onSelectionChange],
@@ -377,16 +399,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             const newLinks = links.filter((l: any) => l.id !== id);
             
             // Lock nodes to prevent explosion
-            // nodes.forEach((n: any) => {
-            //   n.fx = n.x;
-            //   n.fy = n.y;
-            //   n.vx = 0;
-            //   n.vy = 0;
-            // });
+            nodes.forEach((n: any) => {
+              n.fx = n.x;
+              n.fy = n.y;
+            });
 
             gv.graphData({ nodes, links: newLinks });
+            const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
             onSelectionChange?.();
-            // Stop simulation immediately
             return;
           } else {
             const id = target.data?.id || target.data?.uuid;
@@ -406,16 +426,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         });
         
         // Lock remaining nodes to prevent explosion
-        // newNodes.forEach((n: any) => {
-        //   n.fx = n.x;
-        //   n.fy = n.y;
-        //   n.vx = 0;
-        //   n.vy = 0;
-        // });
+        newNodes.forEach((n: any) => {
+          n.fx = n.x;
+          n.fy = n.y;
+        });
 
         gv.graphData({ nodes: newNodes, links: newLinks });
+        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
-        // Stop simulation immediately
       },
       [pushHistory, onSelectionChange],
     );
@@ -425,6 +443,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const gv = gvRef.current;
         if (!gv) return;
         const { nodes, links } = gv.graphData();
+
+        // Fix node positions
+        nodes.forEach((n: any) => {
+          n.fx = n.x;
+          n.fy = n.y;
+        });
 
         // If clicking on a specific target to invert, we should exclude that target from being "inverted"
         // so that it stays in its current state (which is usually unselected when right-clicking)
@@ -447,6 +471,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         // Trigger update
         gv.nodeColor(gv.nodeColor());
         gv.linkColor(gv.linkColor());
+        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
       },
       [onSelectionChange],
@@ -475,6 +500,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       if (!gv) return;
       const { nodes, links } = gv.graphData();
       
+      // Fix node positions
+      nodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       // Store original sizes if not already stored
       nodes.forEach((n: any) => {
         if (n._originalVal === undefined) {
@@ -499,6 +530,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         n.val = minSize + (weight / maxWeight) * (maxSize - minSize);
       });
       gv.nodeVal(gv.nodeVal()); // Update visual only
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
       message.success('已根据出入度权重调整节点大小');
     }, [pushHistory, message, onSelectionChange]);
@@ -508,16 +540,23 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes } = gv.graphData();
+
+      // Fix node positions
+      nodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       nodes.forEach((n: any) => {
         n.val = n._originalVal !== undefined ? n._originalVal : 7;
       });
       gv.nodeVal(gv.nodeVal()); // Update visual only
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
       message.success('已重置节点大小');
     }, [pushHistory, message, onSelectionChange]);
 
     const clusterEdges = useCallback(() => {
-      pushHistory();
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
@@ -529,6 +568,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         if (!groups[key]) groups[key] = [];
         groups[key].push(l);
       });
+
+      const hasClusterable = Object.values(groups).some((group) => group.length > 1);
+      if (!hasClusterable) {
+        message.info('当前图中没有可聚合的边');
+        return;
+      }
+
+      pushHistory();
       const newLinks: any[] = [];
       Object.values(groups).forEach((group) => {
         if (group.length > 1) {
@@ -543,15 +590,30 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           newLinks.push(group[0]);
         }
       });
+
+      // Fix node positions to prevent "jumping" when data updates
+      nodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       gv.graphData({ nodes, links: newLinks });
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
-    }, [pushHistory, onSelectionChange]);
+    }, [pushHistory, onSelectionChange, message]);
 
     const cancelClusterEdges = useCallback(() => {
-      pushHistory();
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
+
+      const hasClustered = links.some((l: any) => l._clustered);
+      if (!hasClustered) {
+        message.info('当前图中没有已聚合的边');
+        return;
+      }
+
+      pushHistory();
       let newLinks: any[] = [];
       links.forEach((l: any) => {
         if (l._clustered) {
@@ -560,9 +622,17 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           newLinks.push(l);
         }
       });
+
+      // Fix node positions to prevent "jumping" when data updates
+      nodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       gv.graphData({ nodes, links: newLinks });
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
-    }, [pushHistory, onSelectionChange]);
+    }, [pushHistory, onSelectionChange, message]);
 
     const highlightIsolated = useCallback(() => {
       pushHistory();
@@ -570,6 +640,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       if (!gv) return;
       const { nodes, links } = gv.graphData();
       
+      // Fix node positions to prevent "jumping"
+      nodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       // Reset particles
       links.forEach((l: any) => { l._forceParticles = false; });
 
@@ -600,6 +676,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       // Force update particles
       gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
       gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, message, onSelectionChange]);
 
@@ -609,6 +686,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       if (!gv) return;
       const { nodes, links } = gv.graphData();
       
+      // Fix node positions to prevent "jumping"
+      nodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       // Reset particles
       links.forEach((l: any) => { l._forceParticles = false; });
 
@@ -648,6 +731,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       // Force update particles
       gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
       gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, message, onSelectionChange]);
 
@@ -657,6 +741,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       if (!gv) return;
       const { nodes, links } = gv.graphData();
       
+      // Fix node positions to prevent "jumping"
+      nodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       links.forEach((l: any) => { l._forceParticles = false; });
       
       const pairs = new Set<string>();
@@ -704,6 +794,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       // Force update particles
       gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
       gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, message, onSelectionChange]);
 
@@ -713,6 +804,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const gv = gvRef.current;
         if (!gv) return;
         const { nodes, links } = gv.graphData();
+
+        // Fix node positions to prevent "jumping"
+        nodes.forEach((n: any) => {
+          n.fx = n.x;
+          n.fy = n.y;
+        });
+
         const selected = nodes.filter((n: any) => n.showSelected);
         if (selected.length === 0) return;
         
@@ -770,6 +868,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         // Force update particles
         gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
         gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
+        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
       },
       [pushHistory, onSelectionChange],
@@ -818,17 +917,36 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           newLinks.push(group[0]);
         }
       });
+
+      // Fix node positions to prevent "jumping" when data updates
+      nodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       gv.graphData({ nodes, links: newLinks });
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, message, onSelectionChange]);
 
     const cancelClusterEdgesSelected = useCallback(() => {
-      pushHistory();
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
       const selectedIds = new Set(nodes.filter((n: any) => n.showSelected).map((n: any) => n.id));
 
+      const hasClustered = links.some((l: any) => {
+        const s = typeof l.source === 'object' ? l.source.id : l.source;
+        const t = typeof l.target === 'object' ? l.target.id : l.target;
+        return l._clustered && (selectedIds.has(s) || selectedIds.has(t));
+      });
+
+      if (!hasClustered) {
+        message.info('选中范围内没有已聚合的边');
+        return;
+      }
+
+      pushHistory();
       let newLinks: any[] = [];
       links.forEach((l: any) => {
         const s = typeof l.source === 'object' ? l.source.id : l.source;
@@ -839,9 +957,17 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           newLinks.push(l);
         }
       });
+
+      // Fix node positions to prevent "jumping" when data updates
+      nodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       gv.graphData({ nodes, links: newLinks });
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
-    }, [pushHistory, onSelectionChange]);
+    }, [pushHistory, message, onSelectionChange]);
 
     const hideOthers = useCallback(() => {
       pushHistory();
@@ -856,7 +982,15 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const t = typeof l.target === 'object' ? l.target.id : l.target;
         return selectedIds.has(s) && selectedIds.has(t);
       });
+
+      // Fix node positions to prevent "jumping" when data updates
+      newNodes.forEach((n: any) => {
+        n.fx = n.x;
+        n.fy = n.y;
+      });
+
       gv.graphData({ nodes: newNodes, links: newLinks });
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, onSelectionChange]);
 
@@ -868,21 +1002,21 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       redoStackRef.current.push(cloneGraphData(currentData.nodes, currentData.links));
       const prevState = historyRef.current.pop();
       
-      // Reset velocity to prevent jumping
+      // Reset velocity to prevent jumping and lock positions
       prevState.nodes.forEach((n: any) => {
         n.vx = 0;
         n.vy = 0;
+        n.fx = n.x;
+        n.fy = n.y;
       });
       
       gv.graphData(prevState);
       
-      // Stop simulation to keep restored positions stable
-
       // Refresh visuals
       gv.nodeColor(gv.nodeColor());
       gv.linkColor(gv.linkColor());
       gv.linkDirectionalParticles(gv.linkDirectionalParticles());
-      
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [onSelectionChange]);
 
@@ -894,10 +1028,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       historyRef.current.push(cloneGraphData(currentData.nodes, currentData.links));
       const nextState = redoStackRef.current.pop();
       
-       // Reset velocity
+      // Reset velocity and lock positions
       nextState.nodes.forEach((n: any) => {
         n.vx = 0;
         n.vy = 0;
+        n.fx = n.x;
+        n.fy = n.y;
       });
 
       gv.graphData(nextState);
@@ -905,7 +1041,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       gv.nodeColor(gv.nodeColor());
       gv.linkColor(gv.linkColor());
       gv.linkDirectionalParticles(gv.linkDirectionalParticles());
-
+      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [onSelectionChange]);
 
@@ -914,6 +1050,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const gv = gvRef.current;
         if (!gv) return;
         const { nodes } = gv.graphData();
+        
+        // Fix node positions
+        nodes.forEach((n: any) => {
+          n.fx = n.x;
+          n.fy = n.y;
+        });
+
         let found = false;
         nodes.forEach((n: any) => {
           if (n.id === value || (n.properties && Object.values(n.properties).some((v) => String(v).includes(value)))) {
@@ -925,6 +1068,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           gv.nodeColor(gv.nodeColor());
           onSelectionChange?.();
         }
+        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       },
       [onSelectionChange],
     );
@@ -934,6 +1078,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const gv = gvRef.current;
         if (!gv) return;
         const { nodes } = gv.graphData();
+
+        // Fix node positions
+        nodes.forEach((n: any) => {
+          n.fx = n.x;
+          n.fy = n.y;
+        });
+
         let found = false;
         console.log('Selecting by tag:', tag);
         nodes.forEach((n: any) => {
@@ -957,6 +1108,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         } else {
           console.log('No nodes found for tag:', tag);
         }
+        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       },
       [onSelectionChange],
     );
@@ -965,7 +1117,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       (type: string) => {
         const gv = gvRef.current;
         if (!gv) return;
-        const { links } = gv.graphData();
+        const { nodes, links } = gv.graphData();
+
+        // Fix node positions
+        nodes.forEach((n: any) => {
+          n.fx = n.x;
+          n.fy = n.y;
+        });
+
         let found = false;
         console.log('Selecting by edge type:', type);
         links.forEach((l: any) => {
@@ -988,6 +1147,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         } else {
           console.log('No edges found for type:', type);
         }
+        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       },
       [onSelectionChange],
     );
@@ -1508,7 +1668,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             node.fx = node.x;
             node.fy = node.y;
             // 拖拽结束后强制停止仿真，防止其余节点位移
-            (gv as any).d3Alpha(0);
+            (gv as any).d3AlphaTarget(0);
           });
           
           const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
@@ -1531,6 +1691,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             target: l.to,
           }));
           gv.graphData({ nodes, links });
+          
+          // 初始加载时强制开启一次仿真扩散
+          const _gv = gv as any;
+          if (_gv.d3Force) _gv.d3Force("charge").strength(-150);
+          if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0.3);
+          if (_gv.cooldownTicks) _gv.cooldownTicks(120);
         } catch (error) {
           console.warn('Init GraphVis failed:', error);
         }
@@ -1678,8 +1844,17 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         gv.graphData({ nodes: nodesG, links: linksG });
         
         // 当有新数据载入时，恢复排斥力以允许初始布局计算
-        if (nodesG.length > 0) {
-          gv.d3Force('charge').strength(-80);
+        const _gv = gv as any;
+        if (oldNodes.length === 0 && nodesG.length > 0) {
+          // 初始加载：允许扩散
+          if (_gv.d3Force) _gv.d3Force("charge").strength(-150);
+          if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0.3); // 给一点初始动力
+          if (_gv.cooldownTicks) _gv.cooldownTicks(120);
+        } else {
+          // 交互更新：保持静止
+          if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+          if (_gv.d3Force) _gv.d3Force("charge").strength(0);
+          if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         }
       }
     }, [dataVersion, sketchModel.editor, pushHistory]);
