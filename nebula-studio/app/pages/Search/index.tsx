@@ -5,7 +5,7 @@
 // - 右键菜单与详情展示、仅显示/隐藏选中、下载图片等通用操作
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Form, App } from 'antd';
+import { Form, App, Drawer } from 'antd';
 import { useI18n } from '@vesoft-inc/i18n';
 import { useStore } from '@app/stores';
 import { trackPageView } from '@app/utils/stat';
@@ -54,6 +54,8 @@ const SearchPage: React.FC = () => {
   });
   const menuRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<'2d' | '3d' | 'overview'>('2d');
+  const [propertyVisible, setPropertyVisible] = useState(false);
+  const [propertyTarget, setPropertyTarget] = useState<any>(null);
   const [quality, setQuality] = useState<'normal' | 'high'>('normal');
   const [, setIsOverview] = useState<boolean>(false);
   const [dataVersion, setDataVersion] = useState<number>(0);
@@ -657,35 +659,13 @@ const SearchPage: React.FC = () => {
           }}
           onViewProperty={() => {
             const t = menu.target;
-            const data = t?.data || {};
-            const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
-            const displayName = getDisplayName(data);
-            modal.info({
-              title: intl.get('common.property'),
-              content: (
-                <div>
-                  {t ? (
-                    <>
-                      <div>
-                        {intl.get('common.type')}: {t?.type}
-                      </div>
-                      <div>
-                        {intl.get('common.name')}: {displayName}
-                      </div>
-                    </>
-                  ) : (
-                    <>
-                      <div>Nodes: {d.nodes.length}</div>
-                      <div>Edges: {d.lines.length}</div>
-                    </>
-                  )}
-                </div>
-              ),
-            });
+            setPropertyTarget(t);
+            setPropertyVisible(true);
             setMenu({ visible: false, x: 0, y: 0 });
           }}
           onInvertSelection={() => {
-            sketchViewRef.current?.invertSelection();
+            const t = menu.target;
+            sketchViewRef.current?.invertSelection(t);
             setMenu({ visible: false, x: 0, y: 0 });
           }}
         />
@@ -749,6 +729,55 @@ const SearchPage: React.FC = () => {
           />
         )}
       </div>
+      <Drawer
+        title={intl.get('common.property')}
+        placement="right"
+        onClose={() => setPropertyVisible(false)}
+        open={propertyVisible}
+        width={360}
+        mask={false}
+        className={styles.propertyDrawer}
+      >
+        <div className={styles.propertyContent}>
+          {propertyTarget ? (
+            <>
+              <div className={styles.propertyHeader}>
+                <span className={styles.typeTag}>{propertyTarget.type === 'node' ? 'TAG' : 'EDGE'}</span>
+                <span className={styles.displayName}>{getDisplayName(propertyTarget.data)}</span>
+              </div>
+              <div className={styles.propertySection}>
+                <div className={styles.sectionTitle}>属性详情</div>
+                <div className={styles.propertyList}>
+                  {Object.entries(propertyTarget.data?.properties || {}).length > 0 ? (
+                    Object.entries(propertyTarget.data?.properties || {}).map(([key, value]) => (
+                      <div key={key} className={styles.propertyItem}>
+                        <div className={styles.propKey}>{key}</div>
+                        <div className={styles.propValue}>{String(value)}</div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className={styles.emptyProperty}>暂无属性数据</div>
+                  )}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className={styles.propertySection}>
+              <div className={styles.sectionTitle}>图谱统计</div>
+              <div className={styles.propertyList}>
+                <div className={styles.propertyItem}>
+                  <div className={styles.propKey}>节点数量</div>
+                  <div className={styles.propValue}>{sketchModel.editor?.schema?.getData()?.nodes?.length || 0}</div>
+                </div>
+                <div className={styles.propertyItem}>
+                  <div className={styles.propKey}>边数量</div>
+                  <div className={styles.propValue}>{sketchModel.editor?.schema?.getData()?.lines?.length || 0}</div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </Drawer>
     </div>
   );
 };

@@ -12,7 +12,7 @@ export interface SketchViewHandle {
   applyNormal: () => void;
   showOnlySelected: (target?: any) => void;
   hideSelected: (target?: any) => void;
-  invertSelection: () => void;
+  invertSelection: (target?: any) => void;
   downloadImage: () => void;
   setNodeSizeByWeight: () => void;
   resetNodeSize: () => void;
@@ -420,19 +420,37 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       [pushHistory, onSelectionChange],
     );
 
-    const invertSelection = useCallback(() => {
-      const gv = gvRef.current;
-      if (!gv) return;
-      const { nodes } = gv.graphData();
-      if (Array.isArray(nodes)) {
-        nodes.forEach((n: any) => {
-          n.showSelected = !n.showSelected;
-        });
+    const invertSelection = useCallback(
+      (target?: any) => {
+        const gv = gvRef.current;
+        if (!gv) return;
+        const { nodes, links } = gv.graphData();
+
+        // If clicking on a specific target to invert, we should exclude that target from being "inverted"
+        // so that it stays in its current state (which is usually unselected when right-clicking)
+        const targetId = target?.data?.id || target?.data?.uuid;
+
+        if (Array.isArray(nodes)) {
+          nodes.forEach((n: any) => {
+            if (n.id !== targetId) {
+              n.showSelected = !n.showSelected;
+            }
+          });
+        }
+        if (Array.isArray(links)) {
+          links.forEach((l: any) => {
+            if (l.id !== targetId) {
+              l.showSelected = !l.showSelected;
+            }
+          });
+        }
         // Trigger update
         gv.nodeColor(gv.nodeColor());
+        gv.linkColor(gv.linkColor());
         onSelectionChange?.();
-      }
-    }, [onSelectionChange]);
+      },
+      [onSelectionChange],
+    );
 
     const downloadImage = useCallback(() => {
       try {
