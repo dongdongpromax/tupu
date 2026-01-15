@@ -33,7 +33,15 @@ export interface SketchViewHandle {
   getThumbnail: () => Promise<string>;
   zoomIn: () => void;
   zoomOut: () => void;
-  getSelectionStatus: () => { hasSelection: boolean; hasMultiSelection: boolean; selectedNodes: number; selectedEdges: number; canUndo: boolean; canRedo: boolean };
+  getSelectionStatus: () => {
+    hasSelection: boolean;
+    hasMultiSelection: boolean;
+    selectedNodes: number;
+    selectedEdges: number;
+    canUndo: boolean;
+    canRedo: boolean;
+    isClustered: boolean;
+  };
   toggleParticles: (enable: boolean) => void;
   selectByTag: (tag: string) => void;
   selectByEdgeType: (type: string) => void;
@@ -1084,10 +1092,11 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
   const getSelectionStatus = useCallback(() => {
       const gv = gvRef.current;
-      if (!gv) return { hasSelection: false, hasMultiSelection: false, selectedNodes: 0, selectedEdges: 0, canUndo: false, canRedo: false };
+      if (!gv) return { hasSelection: false, hasMultiSelection: false, selectedNodes: 0, selectedEdges: 0, canUndo: false, canRedo: false, isClustered: false };
       const { nodes, links } = gv.graphData();
       const selectedNodes = nodes.filter((n: any) => n.showSelected);
       const selectedEdges = links.filter((l: any) => l.showSelected);
+      const isClustered = links.some((l: any) => l._clustered);
       return {
         hasSelection: selectedNodes.length > 0 || selectedEdges.length > 0,
         hasMultiSelection: selectedNodes.length + selectedEdges.length > 1,
@@ -1095,6 +1104,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         selectedEdges: selectedEdges.length,
         canUndo: historyRef.current.length > 0,
         canRedo: redoStackRef.current.length > 0,
+        isClustered: isClustered,
       };
     }, []);
 

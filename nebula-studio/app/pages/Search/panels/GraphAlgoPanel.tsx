@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Tooltip, Form, Input, Button, InputNumber, Select, Checkbox, Row, Col } from 'antd';
-import { QuestionCircleOutlined, RightOutlined, SearchOutlined, LeftOutlined, CalendarOutlined } from '@ant-design/icons';
+import { Tooltip, Form, Input, Button, InputNumber, Select, Checkbox, Row, Col, Alert } from 'antd';
+import { QuestionCircleOutlined, RightOutlined, SearchOutlined, LeftOutlined, CalendarOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import styles from '../index.module.less';
 import { ALGO_CATEGORIES } from './graphAlgoConfig';
 
-const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
+const GraphAlgoPanel: React.FC<{ onCancel?: () => void; isClustered?: boolean }> = ({ onCancel, isClustered }) => {
   const [currentAlgo, setCurrentAlgo] = useState<any>(null);
   const [form] = Form.useForm();
   const [searchText, setSearchText] = useState('');
@@ -460,6 +460,17 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
         </div>
         
         <div style={{ flex: 1, overflowY: 'auto' }}>
+          {!isClustered && (
+            <div style={{ marginBottom: 16 }}>
+              <Alert
+                message="请先进行边聚合"
+                description="当前图谱未发现聚合边，请先在工具栏执行“聚合所有边”或“聚合选中边”后再进行图算法计算。"
+                type="warning"
+                showIcon
+                icon={<InfoCircleOutlined />}
+              />
+            </div>
+          )}
           <Form form={form} layout="vertical">
             {renderFormContent()}
           </Form>
@@ -467,7 +478,7 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
 
         <div className={styles.panelFooter} style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid #f0f0f0', textAlign: 'right' }}>
           <Button onClick={onCancel} style={{ marginRight: 8 }}>取消</Button>
-          <Button type="primary" onClick={handleRun}>运行</Button>
+          <Button type="primary" onClick={handleRun} disabled={!isClustered}>运行</Button>
         </div>
       </div>
     );
@@ -475,6 +486,17 @@ const GraphAlgoPanel: React.FC<{ onCancel?: () => void }> = ({ onCancel }) => {
 
   return (
     <div className={styles.graphAlgoPanel} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      {!isClustered && (
+        <div style={{ marginBottom: 16 }}>
+          <Alert
+            message="请先进行边聚合"
+            description="当前图谱未发现聚合边，请先在工具栏执行“聚合所有边”或“聚合选中边”后再进行图算法计算。"
+            type="warning"
+            showIcon
+            icon={<InfoCircleOutlined />}
+          />
+        </div>
+      )}
       <div style={{ padding: '0 0 12px 0' }}>
         <Input
           placeholder="路径"

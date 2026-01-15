@@ -3,7 +3,7 @@
 // - 承载各类操作的表单与选项（节点搜索、过滤、扩展、邻居网络、路径查询等）
 // - 提供保存/取消操作入口，并与外层状态联动
 import React from 'react';
-import { Button, Form, Input, InputNumber } from 'antd';
+import { Button } from 'antd';
 import styles from '../index.module.less';
 import type { OperationType } from '../index';
 import NodeSearchPanel from '../panels/NodeSearchPanel';
@@ -12,6 +12,7 @@ import NodeExpandPanel from '../panels/NodeExpandPanel';
 import NeighborNetworkPanel from '../panels/NeighborNetworkPanel';
 import PathQueryPanel from '../panels/PathQueryPanel';
 import GraphAlgoPanel from '../panels/GraphAlgoPanel';
+import PropertyQueryPanel from '../panels/PropertyQueryPanel';
 
 const HoverPanel: React.FC<{
   hoverType: OperationType;
@@ -34,6 +35,7 @@ const HoverPanel: React.FC<{
   sketchModel: any;
   filterRules: { enabled: boolean }[];
   setFilterRules: (updater: any) => void;
+  selectionStatus: any;
 }> = ({
   hoverType,
   currentLabel,
@@ -51,6 +53,7 @@ const HoverPanel: React.FC<{
   sketchModel,
   filterRules,
   setFilterRules,
+  selectionStatus,
 }) => {
   return (
     <div className={styles.hoverPanel} style={{ pointerEvents: 'auto' }}>
@@ -173,36 +176,44 @@ const HoverPanel: React.FC<{
         </>
       ) : hoverType === 'graphAlgo' ? (
         <div className={styles.hoverPanelBody}>
-          <GraphAlgoPanel onCancel={onCancel} />
+          <GraphAlgoPanel onCancel={onCancel} isClustered={selectionStatus.isClustered} />
         </div>
-      ) : (
+      ) : hoverType === 'propertyQuery' ? (
         <>
           <div className={styles.hoverPanelBody}>
-            <Form layout="vertical" form={form}>
-              <Form.Item name="keyword" label={intl.get('common.keyword')}>
-                <Input placeholder={intl.get('common.keyword')} />
-              </Form.Item>
-              <Form.Item name="limit" label="Limit" initialValue={10}>
-                <InputNumber min={1} max={100} style={{ width: '100%' }} />
-              </Form.Item>
-              <Form.Item name="depth" label="Depth" initialValue={2}>
-                <InputNumber min={1} max={5} style={{ width: '100%' }} />
-              </Form.Item>
-              <Form.Item name="source" label="Source VID">
-                <Input placeholder="Enter source vid" />
-              </Form.Item>
-              <Form.Item name="target" label="Target VID">
-                <Input placeholder="Enter target vid" />
-              </Form.Item>
-              <Form.Item name="weight" label="Weight">
-                <InputNumber min={0} max={1000} style={{ width: '100%' }} />
-              </Form.Item>
-            </Form>
+            <PropertyQueryPanel
+              form={form}
+              intl={intl}
+              isClustered={selectionStatus.isClustered}
+              sketchModel={sketchModel}
+            />
           </div>
           <div className={styles.hoverPanelFooter}>
             <Button onClick={onCancel}>取消</Button>
             <Button
               type="primary"
+              disabled={!selectionStatus.isClustered}
+              onClick={() => {
+                form
+                  .validateFields()
+                  .then((values: Record<string, any>) => onSave(hoverType, values))
+                  .catch(() => {});
+              }}
+            >
+              确定
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className={styles.hoverPanelBody}>
+            <PropertyQueryPanel form={form} intl={intl} isClustered={selectionStatus.isClustered} />
+          </div>
+          <div className={styles.hoverPanelFooter}>
+            <Button onClick={onCancel}>取消</Button>
+            <Button
+              type="primary"
+              disabled={!selectionStatus.isClustered}
               onClick={() => {
                 form
                   .validateFields()

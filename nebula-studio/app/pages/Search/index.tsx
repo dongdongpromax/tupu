@@ -420,6 +420,7 @@ const SearchPage: React.FC = () => {
     selectedEdges: 0,
     canUndo: false,
     canRedo: false,
+    isClustered: false,
   });
 
   const [isSizeByWeight, setIsSizeByWeight] = useState(false);
@@ -534,6 +535,7 @@ const SearchPage: React.FC = () => {
           sketchModel={sketchModel}
           filterRules={filterRules}
           setFilterRules={setFilterRules}
+          selectionStatus={selectionStatus}
         />
       )}
 
