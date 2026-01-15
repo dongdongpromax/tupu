@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { List, Spin, Empty, Button } from 'antd';
-import { CloseOutlined, PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@app/stores';
 import { useI18n } from '@vesoft-inc/i18n';
@@ -38,16 +38,11 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
     setLoading(false);
   };
 
-  const handleClose = () => {
-    history.push('/welcome');
-  };
-
   return (
     <div className={styles.spaceSelectPage}>
       <div className={styles.header}>
         <div className={styles.titleLine}>
           <span className={styles.titleText}>{intl.get('common.space')}</span>
-          <CloseOutlined className={styles.closeIcon} onClick={handleClose} />
         </div>
       </div>
       <div className={styles.content}>
