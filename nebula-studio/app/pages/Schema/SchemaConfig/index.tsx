@@ -45,7 +45,7 @@ const SchemaConfig = () => {
     if (action === 'list' || type === 'visualization') {
       return [
         {
-          path: '/schema',
+          path: '/schema-merged',
           breadcrumbName: intl.get('schema.spaceList'),
         },
         {
@@ -57,7 +57,7 @@ const SchemaConfig = () => {
 
     return [
       {
-        path: '/schema',
+        path: '/schema-merged',
         breadcrumbName: intl.get('schema.spaceList'),
       },
       {

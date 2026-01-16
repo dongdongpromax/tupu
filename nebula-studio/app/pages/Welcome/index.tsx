@@ -34,7 +34,7 @@ export const getModuleList = (): ModuleItem[] => {
       icon: 'icon-studio-nav-schema',
       title: intl.get('common.schema'),
       tip: intl.get('doc.schemaIntro'),
-      startLink: '/schema',
+      startLink: '/schema-merged',
       docLink: intl.get('welcome.schemaModuleLink'),
     },
     {
@@ -330,7 +330,7 @@ function Welcome(props: IProps) {
         message.success(intl.get('welcome.downloadSuccess', { space: space.spaceName }));
         typeof onDatasetLoad === 'function'
           ? onDatasetLoad(space.spaceName)
-          : history.push({ pathname: '/schema', hash: `#${space.spaceName}` });
+          : history.push({ pathname: '/schema-merged', hash: `#${space.spaceName}` });
       }
     }, 200),
     [],

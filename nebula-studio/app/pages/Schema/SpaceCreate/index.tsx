@@ -43,7 +43,7 @@ const SpaceCreate = () => {
   const [gql, setGql] = useState('');
   const routes = useMemo(() => [
     {
-      path: '/schema',
+      path: '/schema-merged',
       breadcrumbName: intl.get('schema.spaceList'),
     },
     {
@@ -58,7 +58,7 @@ const SpaceCreate = () => {
       const { code } = await createSpace(gql);
       setLoading(false);
       if (code === 0) {
-        history.push('/schema');
+        history.push('/schema-merged');
         message.success(intl.get('schema.createSuccess'));
       } 
     }).catch(_ => {
@@ -110,7 +110,7 @@ const SpaceCreate = () => {
         <GQLCodeMirror currentGQL={gql} />
       </div>
       <div className="studioFormFooter">
-        <Button onClick={() => history.push('/schema')}>{intl.get('common.cancel')}</Button>
+        <Button onClick={() => history.push('/schema-merged')}>{intl.get('common.cancel')}</Button>
         <Button type="primary" loading={loading} onClick={handleCreate}>{intl.get('common.create')}</Button>
       </div>
     </div>

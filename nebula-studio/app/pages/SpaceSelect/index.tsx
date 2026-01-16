@@ -79,12 +79,12 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
                           </div>
                           <div className={styles.infoWrapper}>
                             <span>
-                              <ApartmentOutlined style={{ marginRight: 4 }} />
+                              <ApartmentOutlined style={{ marginRight: 6, color: '#1d39c4' }} />
                               {intl.get('import.edgeText')}
                               <strong>-</strong>
                             </span>
                             <span>
-                              <DatabaseOutlined style={{ marginRight: 4 }} />
+                              <DatabaseOutlined style={{ marginRight: 6, color: '#1d39c4' }} />
                               {intl.get('import.vertexText')}
                               <strong>-</strong>
                             </span>
