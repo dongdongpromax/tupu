@@ -23,7 +23,7 @@ import SketchView, { SketchViewHandle } from './components/SketchView';
 import ThreeView, { ThreeViewHandle } from './components/ThreeView';
 import SpaceSelect from '../SpaceSelect';
 import { getDisplayName } from './utils/display';
-import { getVerticesFromGraph, findFullPath } from './utils/service';
+import { getVerticesFromGraph, findFullPath, findNonCyclicalPath } from './utils/service';
 import PathListModal from './components/PathListModal';
 
 export type OperationType =
@@ -411,6 +411,64 @@ const SearchPage: React.FC = () => {
             }
           } catch (error) {
             console.error('Find full path failed:', error);
+          }
+        } else {
+          // 非循环路径
+          try {
+            const res = await findNonCyclicalPath(selectedSpace, {
+              capacity: pathValues.maxCompute || 10000000,
+              direction: pathValues.direction === 'all' ? 'BOTH' : pathValues.direction?.toUpperCase() || 'BOTH',
+              labels: pathValues.edges ? [pathValues.edges] : [], // 单选，包装成数组
+              limit: pathValues.maxDisplay || 10,
+              maxDegree: pathValues.maxAdjacent || 0,
+              maxDepth: pathValues.steps || 1,
+              sources: pathValues.source,
+            });
+
+            if (res.code === 200 && res.data?.data) {
+              const { vertices = [], edges = [] } = res.data.data;
+              const editor = sketchModel.editor;
+              if (editor) {
+                const nodes = vertices.map((v: any, i: number) => ({
+                  uuid: v.vid,
+                  type: ISchemaEnum.Tag,
+                  name: v.vid,
+                  x: 100 + (i % 10) * 150 + Math.random() * 50,
+                  y: 100 + Math.floor(i / 10) * 150 + Math.random() * 50,
+                  width: NODE_RADIUS * 2,
+                  height: NODE_RADIUS * 2,
+                  fill: COLOR_LIST[i % COLOR_LIST.length].fill,
+                  strokeColor: COLOR_LIST[i % COLOR_LIST.length].strokeColor,
+                  properties: v.properties,
+                  invalid: false,
+                }));
+
+                const lines = edges.map((e: any) => ({
+                  uuid: uuidv4(),
+                  type: ISchemaEnum.Edge,
+                  from: e.src,
+                  to: e.dst,
+                  name: e.type,
+                  style: LINE_STYLE,
+                  arrowStyle: ARROW_STYLE,
+                  properties: e.properties,
+                  invalid: false,
+                }));
+
+                makeLineSort(lines);
+                await editor.schema.setData({ nodes, lines });
+                editor.schema.format();
+                editor.graph.line.update();
+                editor.controller.autoFit();
+                setDataVersion((v) => v + 1);
+                setHasData(nodes.length > 0 || lines.length > 0);
+                setHoverType(null);
+                message.success(intl.get('common.success'));
+                return;
+              }
+            }
+          } catch (error) {
+            console.error('Find non cyclical path failed:', error);
           }
         }
       }

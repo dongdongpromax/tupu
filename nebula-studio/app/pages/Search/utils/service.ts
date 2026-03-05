@@ -23,3 +23,7 @@ export const getCorrespondingNodes = () => {
 export const findFullPath = (graphName: string, body: any) => {
   return post(`/network/findFullPath?graphName=${graphName}`)(body);
 };
+
+export const findNonCyclicalPath = (graphName: string, body: any) => {
+  return post(`/network/findNonCyclicalPath?graphName=${graphName}`)(body);
+};
