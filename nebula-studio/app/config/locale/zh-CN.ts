@@ -30,6 +30,7 @@ export default {
     type: '类型',
     edit: '编辑',
     deleteSuccess: '删除成功',
+    property: '属性',
     propertyName: '属性名称',
     dataType: '数据类型',
     allowNull: '允许空值',

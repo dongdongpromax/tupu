@@ -161,74 +161,92 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           // Reset dagMode by default
           gv.dagMode(null);
 
-          if (t === 'force') {
-            // 恢复仿真参数，允许力导向布局计算
-            gv.d3Force('charge').strength(-150);
-            gv.cooldownTicks(90);
-            gv.graphData({ nodes, links });
-            // 强制预热仿真，确保节点位置更新
-            gv.d3ReheatSimulation();
-          } else if (t === 'dagre') {
-            gv.dagMode('td');
-            gv.dagLevelDistance(100);
-            gv.graphData({ nodes, links });
-          } else if (t === 'dagre-lr') {
-            gv.dagMode('lr');
-            gv.dagLevelDistance(150);
-            gv.graphData({ nodes, links });
-          } else if (t === 'circle') {
-            const n = nodes.length;
-            const r = 250 + n * 8;
-            nodes.forEach((node: any, i: number) => {
-              const angle = (i / n) * 2 * Math.PI;
-              node.fx = Math.cos(angle) * r;
-              node.fy = Math.sin(angle) * r;
-            });
-            gv.graphData({ nodes, links });
-          } else if (t === 'grid') {
-            const n = nodes.length;
-            const cols = Math.ceil(Math.sqrt(n));
-            const rows = Math.ceil(n / cols);
-            const gap = 200;
-            nodes.forEach((node: any, i: number) => {
-              const c = i % cols;
-              const r = Math.floor(i / cols);
-              node.fx = c * gap - (cols * gap) / 2;
-              node.fy = r * gap - (rows * gap) / 2;
-            });
-            gv.graphData({ nodes, links });
-          } else if (t === 'neural') {
-            const layers = 4;
-            const nodesPerLayer = Math.ceil(nodes.length / layers);
-            const gapX = 250;
-            const gapY = 120;
-            nodes.forEach((node: any, i: number) => {
-              const l = Math.floor(i / nodesPerLayer);
-              const idxInLayer = i % nodesPerLayer;
-              node.fx = l * gapX - ((layers - 1) * gapX) / 2;
-              node.fy = idxInLayer * gapY - ((nodesPerLayer - 1) * gapY) / 2;
-            });
-            gv.graphData({ nodes, links });
-          } else if (t === 'radial') {
-            if (nodes.length > 0) {
-              nodes[0].fx = 0;
-              nodes[0].fy = 0;
-              const others = nodes.slice(1);
-              const rings = 3;
-              const perRing = Math.ceil(others.length / rings);
-              const baseR = 200;
-              others.forEach((node: any, i: number) => {
-                const ringIdx = Math.floor(i / perRing);
-                const idxInRing = i % perRing;
-                const r = baseR * (ringIdx + 1);
-                const angle = (idxInRing / perRing) * 2 * Math.PI;
+          try {
+            if (t === 'force') {
+              // 恢复仿真参数，允许力导向布局计算
+              gv.d3Force('charge').strength(-150);
+              gv.cooldownTicks(90);
+              gv.graphData({ nodes, links });
+              // 强制预热仿真，确保节点位置更新
+              gv.d3ReheatSimulation();
+            } else if (t === 'dagre') {
+              gv.dagMode('td');
+              gv.dagLevelDistance(100);
+              gv.graphData({ nodes, links });
+            } else if (t === 'dagre-lr') {
+              gv.dagMode('lr');
+              gv.dagLevelDistance(150);
+              gv.graphData({ nodes, links });
+            } else if (t === 'circle') {
+              const n = nodes.length;
+              const r = 250 + n * 8;
+              nodes.forEach((node: any, i: number) => {
+                const angle = (i / n) * 2 * Math.PI;
                 node.fx = Math.cos(angle) * r;
                 node.fy = Math.sin(angle) * r;
               });
+              gv.graphData({ nodes, links });
+            } else if (t === 'grid') {
+              const n = nodes.length;
+              const cols = Math.ceil(Math.sqrt(n));
+              const rows = Math.ceil(n / cols);
+              const gap = 200;
+              nodes.forEach((node: any, i: number) => {
+                const c = i % cols;
+                const r = Math.floor(i / cols);
+                node.fx = c * gap - (cols * gap) / 2;
+                node.fy = r * gap - (rows * gap) / 2;
+              });
+              gv.graphData({ nodes, links });
+            } else if (t === 'neural') {
+              const layers = 4;
+              const nodesPerLayer = Math.ceil(nodes.length / layers);
+              const gapX = 250;
+              const gapY = 120;
+              nodes.forEach((node: any, i: number) => {
+                const l = Math.floor(i / nodesPerLayer);
+                const idxInLayer = i % nodesPerLayer;
+                node.fx = l * gapX - ((layers - 1) * gapX) / 2;
+                node.fy = idxInLayer * gapY - ((nodesPerLayer - 1) * gapY) / 2;
+              });
+              gv.graphData({ nodes, links });
+            } else if (t === 'radial') {
+              if (nodes.length > 0) {
+                nodes[0].fx = 0;
+                nodes[0].fy = 0;
+                const others = nodes.slice(1);
+                const rings = 3;
+                const perRing = Math.ceil(others.length / rings);
+                const baseR = 200;
+                others.forEach((node: any, i: number) => {
+                  const ringIdx = Math.floor(i / perRing);
+                  const idxInRing = i % perRing;
+                  const r = baseR * (ringIdx + 1);
+                  const angle = (idxInRing / perRing) * 2 * Math.PI;
+                  node.fx = Math.cos(angle) * r;
+                  node.fy = Math.sin(angle) * r;
+                });
+              }
+              gv.graphData({ nodes, links });
+            } else {
+              gv.graphData({ nodes, links });
             }
-            gv.graphData({ nodes, links });
-          } else {
-            gv.graphData({ nodes, links });
+          } catch (e: any) {
+            if (e.message && e.message.includes('DAG')) {
+              message.warning('当前图结构包含环路，无法使用层次布局');
+              // Fallback to circle
+              gv.dagMode(null);
+              const n = nodes.length;
+              const r = 250 + n * 8;
+              nodes.forEach((node: any, i: number) => {
+                const angle = (i / n) * 2 * Math.PI;
+                node.fx = Math.cos(angle) * r;
+                node.fy = Math.sin(angle) * r;
+              });
+              gv.graphData({ nodes, links });
+            } else {
+              throw e;
+            }
           }
 
           // 在布局变化后，确保图谱居中并可见于当前视口
@@ -1523,6 +1541,19 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         gvContainerRef.current = overlay;
         // Prevent default context menu globally on the container
         overlay.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        // Override getContext to support willReadFrequently for better performance
+        // This is a workaround for the warning in force-graph.js
+        const originalGetContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (
+          contextId: string,
+          options?: any,
+        ): any {
+          if (contextId === '2d' && (this as HTMLElement).parentElement === overlay) {
+            return originalGetContext.call(this, contextId, { ...options, willReadFrequently: true });
+          }
+          return originalGetContext.call(this, contextId, options);
+        };
 
         // Custom Tooltip Setup
         let tooltipEl = document.getElementById('sketch-view-tooltip');

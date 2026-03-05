@@ -100,9 +100,13 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(({ threeRef, sketchModel, v
 
     Graph3D.nodeLabel((n: any) => {
       const tag = n.tag || 'node';
-      const properties = n.properties || [];
-      const propsHtml = properties.map((p: any) => `<div>${tag}.${p.name}: "${p.value}"</div>`).join('');
-      
+      const properties = n.properties || {};
+      const propsHtml = Array.isArray(properties)
+        ? properties.map((p: any) => `<div>${tag}.${p.name}: "${p.value}"</div>`).join('')
+        : Object.entries(properties)
+            .map(([k, v]) => `<div>${tag}.${k}: "${v}"</div>`)
+            .join('');
+
       return `
         <div style="
           padding: 8px 12px; 
