@@ -1,21 +1,40 @@
 // NodeExpandPanel：节点扩展面板
 // 职责：基于当前选中节点执行邻接扩展或规则扩展
-import React from 'react';
-import { Form, Select, Checkbox, Radio } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Form, Select, Checkbox, Radio, Spin } from 'antd';
+import { getEdgeTypesComparison } from '../utils/service';
 import styles from '../index.module.less';
 
 const NodeExpandPanel: React.FC<{
   form: any;
-}> = ({ form }) => {
-  const edgeOptions = [
+  graphName?: string;
+}> = ({ form, graphName }) => {
+  const [edgeOptions, setEdgeOptions] = useState<{ label: string; value: string }[]>([
     { label: '全选', value: '__ALL__' },
-    { label: '通话', value: '通话' },
-    { label: '邮件发送', value: '邮件发送' },
-    { label: '社交点赞', value: '社交点赞' },
-    { label: '邮件抄送', value: '邮件抄送' },
-    { label: '社交关注', value: '社交关注' },
-    { label: '社交评论', value: '社交评论' },
-  ];
+  ]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchEdgeTypes = async () => {
+      if (!graphName) return;
+      setLoading(true);
+      try {
+        const res = await getEdgeTypesComparison(graphName);
+        if (res.code === 200 && Array.isArray(res.data)) {
+          const options = res.data.map((item: any) => ({
+            label: item.localName || item.remoteName,
+            value: item.remoteName,
+          }));
+          setEdgeOptions([{ label: '全选', value: '__ALL__' }, ...options]);
+        }
+      } catch (error) {
+        console.error('Fetch edge types failed', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchEdgeTypes();
+  }, [graphName]);
 
   return (
     <Form form={form} layout="vertical" className={styles.searchTabs}>
@@ -27,16 +46,22 @@ const NodeExpandPanel: React.FC<{
         </div>
         <div className={styles.sectionDivider} />
         <div className={styles.blockTitle}>边类型</div>
-        <Checkbox.Group
-          options={edgeOptions}
-          onChange={(vals) => {
-            const v = vals as string[];
-            if (v.includes('__ALL__')) {
-              form.setFieldsValue({ expand: { edges: edgeOptions.filter((i) => i.value !== '__ALL__').map((i) => i.value) } });
-            }
-          }}
-          style={{ width: '100%' }}
-        />
+        <Spin spinning={loading}>
+          <Form.Item name={['expand', 'edges']} style={{ marginBottom: 0 }}>
+            <Checkbox.Group
+              options={edgeOptions}
+              onChange={(vals) => {
+                const v = vals as string[];
+                if (v.includes('__ALL__')) {
+                  form.setFieldsValue({
+                    expand: { edges: edgeOptions.filter((i) => i.value !== '__ALL__').map((i) => i.value) },
+                  });
+                }
+              }}
+              style={{ width: '100%' }}
+            />
+          </Form.Item>
+        </Spin>
         <div className={styles.sectionDivider} />
         <div className={styles.blockTitle}>方向</div>
         <Form.Item name={['expand', 'direction']} rules={[{ required: true }]}>

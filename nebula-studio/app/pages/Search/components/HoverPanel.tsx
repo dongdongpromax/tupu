@@ -36,6 +36,7 @@ const HoverPanel: React.FC<{
   filterRules: { enabled: boolean }[];
   setFilterRules: (updater: any) => void;
   selectionStatus: any;
+  graphName?: string;
 }> = ({
   hoverType,
   currentLabel,
@@ -54,6 +55,7 @@ const HoverPanel: React.FC<{
   filterRules,
   setFilterRules,
   selectionStatus,
+  graphName,
 }) => {
   return (
     <div className={styles.hoverPanel} style={{ pointerEvents: 'auto' }}>
@@ -72,6 +74,7 @@ const HoverPanel: React.FC<{
               removeTagGroup={removeTagGroup}
               sketchModel={sketchModel}
               intl={intl}
+              graphName={graphName}
             />
           </div>
           <div className={styles.hoverPanelFooter}>
@@ -117,7 +120,7 @@ const HoverPanel: React.FC<{
       ) : hoverType === 'nodeExpand' ? (
         <>
           <div className={styles.hoverPanelBody}>
-            <NodeExpandPanel form={form} />
+            <NodeExpandPanel form={form} graphName={graphName} />
           </div>
           <div className={styles.hoverPanelFooter}>
             <Button onClick={onCancel}>取消</Button>
@@ -157,7 +160,7 @@ const HoverPanel: React.FC<{
       ) : hoverType === 'pathQuery' ? (
         <>
           <div className={styles.hoverPanelBody}>
-            <PathQueryPanel form={form} />
+            <PathQueryPanel form={form} graphName={graphName} />
           </div>
           <div className={styles.hoverPanelFooter}>
             <Button onClick={onCancel}>取消</Button>

@@ -1,4 +1,4 @@
-import { post } from '@app/utils/http';
+import { post, get } from '@app/utils/http';
 
 export const getVerticesFromGraph = (params: {
   displayStatus?: number;
@@ -10,4 +10,12 @@ export const getVerticesFromGraph = (params: {
   text?: string;
 }) => {
   return post('/filter/getVerticesFromGraph')(params);
+};
+
+export const getEdgeTypesComparison = (graphName: string) => {
+  return get('/filter/compare')({ graphName });
+};
+
+export const getCorrespondingNodes = () => {
+  return get('/filter/getCorrespondingNodes')();
 };

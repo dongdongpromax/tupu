@@ -630,6 +630,7 @@ const SearchPage: React.FC = () => {
           filterRules={filterRules}
           setFilterRules={setFilterRules}
           selectionStatus={selectionStatus}
+          graphName={selectedSpace}
         />
       )}
 
@@ -826,6 +827,7 @@ const SearchPage: React.FC = () => {
               sketchViewRef.current?.selectByEdgeType(type);
             }
           }}
+          graphName={selectedSpace}
         />
       </div>
       <Drawer
