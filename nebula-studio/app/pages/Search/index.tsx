@@ -23,7 +23,8 @@ import SketchView, { SketchViewHandle } from './components/SketchView';
 import ThreeView, { ThreeViewHandle } from './components/ThreeView';
 import SpaceSelect from '../SpaceSelect';
 import { getDisplayName } from './utils/display';
-import { getVerticesFromGraph } from './utils/service';
+import { getVerticesFromGraph, findFullPath } from './utils/service';
+import PathListModal from './components/PathListModal';
 
 export type OperationType =
   | 'start'
@@ -72,6 +73,19 @@ const SearchPage: React.FC = () => {
   const [filterRules, setFilterRules] = useState<{ enabled: boolean }[]>([{ enabled: true }]);
   const [form] = Form.useForm();
   const initialLoadRef = useRef(false);
+  const [pathListModalVisible, setPathListModalVisible] = useState(false);
+  const [pathListData, setPathListData] = useState<any>(null);
+
+  const handleShowPath = useCallback(
+    (pathData: any) => {
+      if (viewMode === '3d') {
+        threeViewRef.current?.highlightPath(pathData);
+      } else {
+        sketchViewRef.current?.highlightPath(pathData);
+      }
+    },
+    [viewMode],
+  );
 
   // 下拉多选的“全选”选项生成器
   const buildAllOptions = (opts: { value: string; label: string }[]) => [{ value: '__ALL__', label: '全选' }, ...opts];
@@ -372,10 +386,37 @@ const SearchPage: React.FC = () => {
           message.success(intl.get('common.success'));
           return;
         }
+      } else if (type === 'pathQuery') {
+        const pathValues = values.path;
+        if (pathValues.type === 'full') {
+          try {
+            const res = await findFullPath(selectedSpace, {
+              capacity: pathValues.maxCompute || 10000000,
+              direction: pathValues.direction === 'all' ? 'BOTH' : pathValues.direction?.toUpperCase() || 'BOTH',
+              labels: pathValues.edges || [],
+              limit: pathValues.maxDisplay || 10,
+              maxDegree: pathValues.maxAdjacent || 0,
+              maxDepth: pathValues.steps || 1,
+              properties: [],
+              skipDegree: pathValues.vertexDiscard ? 1 : 0,
+              sources: pathValues.source,
+              targets: pathValues.target,
+            });
+
+            if (res.code === 200 && res.data) {
+              setPathListData(res.data);
+              setPathListModalVisible(true);
+              setHoverType(null);
+              return;
+            }
+          } catch (error) {
+            console.error('Find full path failed:', error);
+          }
+        }
       }
       message.success(intl.get('common.success'));
     },
-    [viewMode],
+    [viewMode, selectedSpace, intl],
   );
 
   const operations = useMemo(
@@ -879,6 +920,12 @@ const SearchPage: React.FC = () => {
           )}
         </div>
       </Drawer>
+      <PathListModal
+        visible={pathListModalVisible}
+        data={pathListData}
+        onCancel={() => setPathListModalVisible(false)}
+        onShowPath={handleShowPath}
+      />
     </div>
   );
 };

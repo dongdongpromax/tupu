@@ -19,3 +19,7 @@ export const getEdgeTypesComparison = (graphName: string) => {
 export const getCorrespondingNodes = () => {
   return get('/filter/getCorrespondingNodes')();
 };
+
+export const findFullPath = (graphName: string, body: any) => {
+  return post(`/network/findFullPath?graphName=${graphName}`)(body);
+};

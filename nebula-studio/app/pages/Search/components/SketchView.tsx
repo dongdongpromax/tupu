@@ -45,6 +45,7 @@ export interface SketchViewHandle {
   toggleParticles: (enable: boolean) => void;
   selectByTag: (tag: string) => void;
   selectByEdgeType: (type: string) => void;
+  highlightPath: (pathData: any) => void;
 }
 
 interface Props {
@@ -1462,6 +1463,31 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       };
     }, []);
 
+    const highlightPath = useCallback(
+      (pathData: any) => {
+        const gv = gvRef.current;
+        if (!gv || !pathData) return;
+        const { vertices, edges } = pathData;
+        const vids = new Set(vertices.map((v: any) => v.vid));
+        // Create a set of edge signatures: src-dst-type
+        const edgeSigs = new Set(edges.map((e: any) => `${e.src}-${e.dst}-${e.type}`));
+
+        const { nodes, links } = gv.graphData();
+        nodes.forEach((n: any) => {
+          n.showSelected = vids.has(n.id);
+        });
+        links.forEach((l: any) => {
+          const sId = l.source.id || l.source;
+          const tId = l.target.id || l.target;
+          const sig = `${sId}-${tId}-${l.name || l.type}`;
+          l.showSelected = edgeSigs.has(sig);
+        });
+        gv.graphData({ nodes, links });
+        onSelectionChange?.();
+      },
+      [onSelectionChange],
+    );
+
     useImperativeHandle(
       ref,
       () => ({
@@ -1503,6 +1529,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         },
         selectByTag,
         selectByEdgeType,
+        highlightPath,
       }),
       [
         applyOverview,
@@ -1533,6 +1560,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         getThumbnail,
         selectByTag,
         selectByEdgeType,
+        highlightPath,
       ],
     );
     useEffect(() => {
@@ -1545,10 +1573,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         // Override getContext to support willReadFrequently for better performance
         // This is a workaround for the warning in force-graph.js
         const originalGetContext = HTMLCanvasElement.prototype.getContext;
-        HTMLCanvasElement.prototype.getContext = function (
-          contextId: string,
-          options?: any,
-        ): any {
+        HTMLCanvasElement.prototype.getContext = function (contextId: string, options?: any): any {
           if (contextId === '2d' && (this as HTMLElement).parentElement === overlay) {
             return originalGetContext.call(this, contextId, { ...options, willReadFrequently: true });
           }

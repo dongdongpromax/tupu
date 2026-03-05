@@ -1,15 +1,17 @@
 // PathQueryPanel：路径查询面板
 // 职责：配置起终点与路径规则，执行路径分析
 import React, { useState, useEffect } from 'react';
-import { Form, Input, Radio, Checkbox, InputNumber, Switch, Spin } from 'antd';
-import { getEdgeTypesComparison } from '../utils/service';
+import { Form, Radio, Checkbox, InputNumber, Switch, Spin, Select } from 'antd';
+import { getEdgeTypesComparison, getVerticesFromGraph } from '../utils/service';
 import styles from '../index.module.less';
 
 const PathQueryPanel: React.FC<{ form: any; graphName?: string }> = ({ form, graphName }) => {
   const [edgeOptions, setEdgeOptions] = useState<{ label: string; value: string }[]>([
     { label: '全选', value: '__ALL__' },
   ]);
+  const [vidOptions, setVidOptions] = useState<{ label: string; value: string }[]>([]);
   const [loading, setLoading] = useState(false);
+  const [vidLoading, setVidLoading] = useState(false);
 
   useEffect(() => {
     const fetchEdgeTypes = async () => {
@@ -33,8 +35,36 @@ const PathQueryPanel: React.FC<{ form: any; graphName?: string }> = ({ form, gra
     fetchEdgeTypes();
   }, [graphName]);
 
+  useEffect(() => {
+    const fetchVids = async () => {
+      if (!graphName) return;
+      setVidLoading(true);
+      try {
+        const res = await getVerticesFromGraph({
+          graphName,
+          limit: 1000,
+          searchStatus: 0,
+        });
+        if (res.code === 200 && res.data?.data?.vertices) {
+          const options = res.data.data.vertices.map((v: any) => ({
+            label: v.vid,
+            value: v.vid,
+          }));
+          setVidOptions(options);
+        }
+      } catch (error) {
+        console.error('Fetch vids failed', error);
+      } finally {
+        setVidLoading(false);
+      }
+    };
+    fetchVids();
+  }, [graphName]);
+
+  const queryType = Form.useWatch(['path', 'type'], form) || 'full';
+
   return (
-    <Form form={form} layout="vertical" className={styles.searchTabs}>
+    <Form form={form} layout="vertical" className={styles.searchTabs} initialValues={{ path: { type: 'full' } }}>
       <div className={styles.panelSection}>
         <div className={styles.blockTitle}>查询类型</div>
         <Form.Item label="请选择查询类型" name={['path', 'type']}>
@@ -44,29 +74,57 @@ const PathQueryPanel: React.FC<{ form: any; graphName?: string }> = ({ form, gra
           </Radio.Group>
         </Form.Item>
         <div className={styles.panelGrid}>
-          <Form.Item label="起点" name={['path', 'source']}>
-            <Input placeholder="请输入起点 VID" />
+          <Form.Item label="起点" name={['path', 'source']} rules={[{ required: true, message: '请选择起点' }]}>
+            <Select
+              showSearch
+              placeholder="请选择或输入起点 VID"
+              options={vidOptions}
+              loading={vidLoading}
+              filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
+            />
           </Form.Item>
-          <Form.Item label="终点" name={['path', 'target']}>
-            <Input placeholder="请输入终点 VID" />
-          </Form.Item>
+          {queryType === 'full' && (
+            <Form.Item label="终点" name={['path', 'target']} rules={[{ required: true, message: '请选择终点' }]}>
+              <Select
+                showSearch
+                placeholder="请选择或输入终点 VID"
+                options={vidOptions}
+                loading={vidLoading}
+                filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
+              />
+            </Form.Item>
+          )}
         </div>
         <div className={styles.sectionDivider} />
         <div className={styles.blockTitle}>边类型</div>
         <Spin spinning={loading}>
           <Form.Item name={['path', 'edges']} style={{ marginBottom: 0 }}>
-            <Checkbox.Group
-              options={edgeOptions}
-              onChange={(vals) => {
-                const v = vals as string[];
-                if (v.includes('__ALL__')) {
-                  form.setFieldsValue({
-                    path: { edges: edgeOptions.filter((i) => i.value !== '__ALL__').map((i) => i.value) },
-                  });
-                }
-              }}
-              style={{ width: '100%' }}
-            />
+            {queryType === 'full' ? (
+              <Checkbox.Group
+                options={edgeOptions}
+                onChange={(vals) => {
+                  const v = vals as string[];
+                  if (v.includes('__ALL__')) {
+                    form.setFieldsValue({
+                      path: { edges: edgeOptions.filter((i) => i.value !== '__ALL__').map((i) => i.value) },
+                    });
+                  }
+                }}
+                style={{ width: '100%' }}
+              />
+            ) : (
+              <Radio.Group style={{ width: '100%' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {edgeOptions
+                    .filter((opt) => opt.value !== '__ALL__')
+                    .map((opt) => (
+                      <Radio key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </Radio>
+                    ))}
+                </div>
+              </Radio.Group>
+            )}
           </Form.Item>
         </Spin>
         <div className={styles.sectionDivider} />
