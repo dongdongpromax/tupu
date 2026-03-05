@@ -23,6 +23,7 @@ import SketchView, { SketchViewHandle } from './components/SketchView';
 import ThreeView, { ThreeViewHandle } from './components/ThreeView';
 import SpaceSelect from '../SpaceSelect';
 import { getDisplayName } from './utils/display';
+import { getVerticesFromGraph } from './utils/service';
 
 export type OperationType =
   | 'start'
@@ -70,6 +71,7 @@ const SearchPage: React.FC = () => {
   ]);
   const [filterRules, setFilterRules] = useState<{ enabled: boolean }[]>([{ enabled: true }]);
   const [form] = Form.useForm();
+  const initialLoadRef = useRef(false);
 
   // 下拉多选的“全选”选项生成器
   const buildAllOptions = (opts: { value: string; label: string }[]) => [{ value: '__ALL__', label: '全选' }, ...opts];
@@ -177,7 +179,7 @@ const SearchPage: React.FC = () => {
     });
 
     const lines: any[] = [];
-    
+
     // 1. 中心辐射结构 (Star Topology): 节点 4 作为中心，连接到 5-10
     const centerNode = nodes[4];
     for (let i = 5; i <= 10; i++) {
@@ -207,7 +209,7 @@ const SearchPage: React.FC = () => {
       { from: g[3], to: g[4], name: 'link' },
     ];
 
-    commonLines.forEach(l => {
+    commonLines.forEach((l) => {
       lines.push({
         uuid: uuidv4(),
         type: ISchemaEnum.Edge,
@@ -227,7 +229,7 @@ const SearchPage: React.FC = () => {
         uuid: uuidv4(),
         type: ISchemaEnum.Edge,
         from: nodes[i].uuid,
-        to: nodes[i+1].uuid,
+        to: nodes[i + 1].uuid,
         name: 'connect',
         style: LINE_STYLE,
         arrowStyle: ARROW_STYLE,
@@ -245,6 +247,72 @@ const SearchPage: React.FC = () => {
     editor.controller.autoFit();
     setDataVersion((v) => v + 1);
   }, [sketchModel.editor]);
+
+  const fetchGraphData = useCallback(
+    async (graphName: string) => {
+      try {
+        const res = await getVerticesFromGraph({
+          graphName,
+          userId: 0,
+          searchStatus: 0,
+        });
+
+        if (res.code === 200 && res.data?.data) {
+          const { vertices = [], edges = [] } = res.data.data;
+          const editor = sketchModel.editor;
+          if (!editor) return;
+
+          const nodes = vertices.map((v: any, i: number) => ({
+            uuid: v.vid,
+            type: ISchemaEnum.Tag,
+            name: v.vid,
+            x: 100 + (i % 10) * 150 + Math.random() * 50,
+            y: 100 + Math.floor(i / 10) * 150 + Math.random() * 50,
+            width: NODE_RADIUS * 2,
+            height: NODE_RADIUS * 2,
+            fill: COLOR_LIST[i % COLOR_LIST.length].fill,
+            strokeColor: COLOR_LIST[i % COLOR_LIST.length].strokeColor,
+            properties: v.properties,
+            invalid: false,
+          }));
+
+          const lines = edges.map((e: any) => ({
+            uuid: uuidv4(),
+            type: ISchemaEnum.Edge,
+            from: e.src,
+            to: e.dst,
+            name: e.type,
+            style: LINE_STYLE,
+            arrowStyle: ARROW_STYLE,
+            properties: e.properties,
+            invalid: false,
+          }));
+
+          makeLineSort(lines);
+          await editor.schema.setData({ nodes, lines });
+          editor.schema.format();
+          editor.graph.line.update();
+          editor.controller.autoFit();
+          setDataVersion((v) => v + 1);
+          setHasData(nodes.length > 0 || lines.length > 0);
+        }
+      } catch (error) {
+        console.error('Fetch graph data failed:', error);
+        message.error(intl.get('common.requestError'));
+      }
+    },
+    [sketchModel.editor, intl],
+  );
+
+  useEffect(() => {
+    const loadData = async () => {
+      if (selectedSpace && selectedSpace !== 'demo' && sketchModel.editor && !initialLoadRef.current) {
+        initialLoadRef.current = true;
+        await fetchGraphData(selectedSpace);
+      }
+    };
+    loadData();
+  }, [selectedSpace, sketchModel.editor, fetchGraphData]);
 
   useEffect(() => {
     const editor = sketchModel.editor;
@@ -393,27 +461,30 @@ const SearchPage: React.FC = () => {
   );
 
   // 概览切换：按当前模式应用对应概览布局或恢复普通布局
-  const onOverview = useCallback((params?: { maxNodes: number; maxEdges: number }) => {
-    setIsOverview((prev) => {
-      // If params are provided, we are applying/updating the overview
-      const next = params ? true : !prev;
-      
-      if (viewMode === '3d') {
-        if (next) {
-          threeViewRef.current?.applyOverview(layout as any, params);
+  const onOverview = useCallback(
+    (params?: { maxNodes: number; maxEdges: number }) => {
+      setIsOverview((prev) => {
+        // If params are provided, we are applying/updating the overview
+        const next = params ? true : !prev;
+
+        if (viewMode === '3d') {
+          if (next) {
+            threeViewRef.current?.applyOverview(layout as any, params);
+          } else {
+            threeViewRef.current?.applyNormal();
+          }
         } else {
-          threeViewRef.current?.applyNormal();
+          if (next) {
+            sketchViewRef.current?.applyOverview(layout as any, params);
+          } else {
+            sketchViewRef.current?.applyNormal();
+          }
         }
-      } else {
-        if (next) {
-          sketchViewRef.current?.applyOverview(layout as any, params);
-        } else {
-          sketchViewRef.current?.applyNormal();
-        }
-      }
-      return next;
-    });
-  }, [viewMode, layout]);
+        return next;
+      });
+    },
+    [viewMode, layout],
+  );
 
   const [selectionStatus, setSelectionStatus] = useState({
     hasSelection: false,
@@ -482,8 +553,6 @@ const SearchPage: React.FC = () => {
     }
   }, [viewMode]);
 
-
-
   const handleGetThumbnail = useCallback(async () => {
     if (viewMode === '2d' && sketchViewRef.current) {
       return sketchViewRef.current.getThumbnail();
@@ -491,22 +560,29 @@ const SearchPage: React.FC = () => {
     return Promise.resolve('');
   }, [viewMode]);
 
-  const onSelectSpace = useCallback(async (space: string) => {
-    if (space === 'demo') {
-      setSelectedSpace('demo');
-      // Mock schema for demo
-      schema.update({
-        currentSpace: 'demo',
-        tags: Array.from({ length: 20 }).map((_, i) => ({ Name: `${intl.get('common.tag')}${i + 1}` })),
-        edgeTypes: ['serve', 'follow', 'manage', 'link', 'connect'],
-        tagList: Array.from({ length: 20 }).map((_, i) => ({ name: `${intl.get('common.tag')}${i + 1}`, fields: [] })),
-        edgeList: ['serve', 'follow', 'manage', 'link', 'connect'].map(name => ({ name, fields: [] }))
-      });
-      return;
-    }
-    await schema.updateSpaceInfo(space);
-    setSelectedSpace(space);
-  }, [schema, intl]);
+  const onSelectSpace = useCallback(
+    async (space: string) => {
+      if (space === 'demo') {
+        setSelectedSpace('demo');
+        // Mock schema for demo
+        schema.update({
+          currentSpace: 'demo',
+          tags: Array.from({ length: 20 }).map((_, i) => ({ Name: `${intl.get('common.tag')}${i + 1}` })),
+          edgeTypes: ['serve', 'follow', 'manage', 'link', 'connect'],
+          tagList: Array.from({ length: 20 }).map((_, i) => ({
+            name: `${intl.get('common.tag')}${i + 1}`,
+            fields: [],
+          })),
+          edgeList: ['serve', 'follow', 'manage', 'link', 'connect'].map((name) => ({ name, fields: [] })),
+        });
+        return;
+      }
+      await schema.updateSpaceInfo(space);
+      setSelectedSpace(space);
+      initialLoadRef.current = false;
+    },
+    [schema, intl],
+  );
 
   if (!selectedSpace) {
     return <SpaceSelect onSelect={onSelectSpace} />;
@@ -514,16 +590,16 @@ const SearchPage: React.FC = () => {
 
   return (
     <div className={styles.searchPage}>
-      <OperationSidebar 
-        operations={operations} 
+      <OperationSidebar
+        operations={operations}
         onClick={(t) => {
           if (t === 'graphSpace') {
             setSelectedSpace('');
             return;
           }
           setHoverType(t);
-        }} 
-        disabled={!hasData || viewMode === '3d'} 
+        }}
+        disabled={!hasData || viewMode === '3d'}
       />
 
       {hoverType && (
@@ -734,8 +810,8 @@ const SearchPage: React.FC = () => {
           onGetThumbnail={handleGetThumbnail}
         />
 
-        <SchemaPanel 
-          data={sketchModel.editor?.schema?.getData?.() || ({ nodes: [], lines: [] } as any)} 
+        <SchemaPanel
+          data={sketchModel.editor?.schema?.getData?.() || ({ nodes: [], lines: [] } as any)}
           onTagClick={(tag) => {
             if (viewMode === '3d') {
               threeViewRef.current?.selectByTag(tag);

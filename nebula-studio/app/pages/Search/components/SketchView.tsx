@@ -93,10 +93,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const gv = gvRef.current;
         if (gv) {
           const t = type || 'circle';
-          
+
           // Get current data
           const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
-          
+
           let rawNodes = d.nodes || [];
           let rawLines = d.lines || [];
 
@@ -134,7 +134,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               fill: n.fill,
               strokeColor: n.strokeColor,
               val: n.val || 7,
-              fx: null, 
+              fx: null,
               fy: null,
             };
 
@@ -148,7 +148,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
             return node;
           });
-          
+
           const links = rawLines.map((l: any) => ({
             id: l.uuid,
             label: l.name,
@@ -162,80 +162,80 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           gv.dagMode(null);
 
           if (t === 'force') {
-             // 恢复仿真参数，允许力导向布局计算
-             gv.d3Force('charge').strength(-150);
-             gv.cooldownTicks(90);
-             gv.graphData({ nodes, links });
-             // 强制预热仿真，确保节点位置更新
-             gv.d3ReheatSimulation();
+            // 恢复仿真参数，允许力导向布局计算
+            gv.d3Force('charge').strength(-150);
+            gv.cooldownTicks(90);
+            gv.graphData({ nodes, links });
+            // 强制预热仿真，确保节点位置更新
+            gv.d3ReheatSimulation();
           } else if (t === 'dagre') {
-             gv.dagMode('td');
-             gv.dagLevelDistance(100);
-             gv.graphData({ nodes, links });
+            gv.dagMode('td');
+            gv.dagLevelDistance(100);
+            gv.graphData({ nodes, links });
           } else if (t === 'dagre-lr') {
-             gv.dagMode('lr');
-             gv.dagLevelDistance(150);
-             gv.graphData({ nodes, links });
+            gv.dagMode('lr');
+            gv.dagLevelDistance(150);
+            gv.graphData({ nodes, links });
           } else if (t === 'circle') {
-             const n = nodes.length;
-             const r = 250 + n * 8; 
-             nodes.forEach((node: any, i: number) => {
-               const angle = (i / n) * 2 * Math.PI;
-               node.fx = Math.cos(angle) * r;
-               node.fy = Math.sin(angle) * r;
-             });
-             gv.graphData({ nodes, links });
+            const n = nodes.length;
+            const r = 250 + n * 8;
+            nodes.forEach((node: any, i: number) => {
+              const angle = (i / n) * 2 * Math.PI;
+              node.fx = Math.cos(angle) * r;
+              node.fy = Math.sin(angle) * r;
+            });
+            gv.graphData({ nodes, links });
           } else if (t === 'grid') {
-             const n = nodes.length;
-             const cols = Math.ceil(Math.sqrt(n));
-             const rows = Math.ceil(n / cols);
-             const gap = 200;
-             nodes.forEach((node: any, i: number) => {
-               const c = i % cols;
-               const r = Math.floor(i / cols);
-               node.fx = c * gap - (cols * gap) / 2;
-               node.fy = r * gap - (rows * gap) / 2;
-             });
-             gv.graphData({ nodes, links });
+            const n = nodes.length;
+            const cols = Math.ceil(Math.sqrt(n));
+            const rows = Math.ceil(n / cols);
+            const gap = 200;
+            nodes.forEach((node: any, i: number) => {
+              const c = i % cols;
+              const r = Math.floor(i / cols);
+              node.fx = c * gap - (cols * gap) / 2;
+              node.fy = r * gap - (rows * gap) / 2;
+            });
+            gv.graphData({ nodes, links });
           } else if (t === 'neural') {
-             const layers = 4; 
-             const nodesPerLayer = Math.ceil(nodes.length / layers);
-             const gapX = 250;
-             const gapY = 120;
-             nodes.forEach((node: any, i: number) => {
-               const l = Math.floor(i / nodesPerLayer);
-               const idxInLayer = i % nodesPerLayer;
-               node.fx = l * gapX - ((layers-1) * gapX) / 2;
-               node.fy = idxInLayer * gapY - ((nodesPerLayer-1) * gapY) / 2;
-             });
-             gv.graphData({ nodes, links });
+            const layers = 4;
+            const nodesPerLayer = Math.ceil(nodes.length / layers);
+            const gapX = 250;
+            const gapY = 120;
+            nodes.forEach((node: any, i: number) => {
+              const l = Math.floor(i / nodesPerLayer);
+              const idxInLayer = i % nodesPerLayer;
+              node.fx = l * gapX - ((layers - 1) * gapX) / 2;
+              node.fy = idxInLayer * gapY - ((nodesPerLayer - 1) * gapY) / 2;
+            });
+            gv.graphData({ nodes, links });
           } else if (t === 'radial') {
-             if (nodes.length > 0) {
-                nodes[0].fx = 0;
-                nodes[0].fy = 0;
-                const others = nodes.slice(1);
-                const rings = 3;
-                const perRing = Math.ceil(others.length / rings);
-                const baseR = 200;
-                others.forEach((node: any, i: number) => {
-                   const ringIdx = Math.floor(i / perRing);
-                   const idxInRing = i % perRing;
-                   const r = baseR * (ringIdx + 1);
-                   const angle = (idxInRing / perRing) * 2 * Math.PI;
-                   node.fx = Math.cos(angle) * r;
-                   node.fy = Math.sin(angle) * r;
-                });
-             }
-             gv.graphData({ nodes, links });
+            if (nodes.length > 0) {
+              nodes[0].fx = 0;
+              nodes[0].fy = 0;
+              const others = nodes.slice(1);
+              const rings = 3;
+              const perRing = Math.ceil(others.length / rings);
+              const baseR = 200;
+              others.forEach((node: any, i: number) => {
+                const ringIdx = Math.floor(i / perRing);
+                const idxInRing = i % perRing;
+                const r = baseR * (ringIdx + 1);
+                const angle = (idxInRing / perRing) * 2 * Math.PI;
+                node.fx = Math.cos(angle) * r;
+                node.fy = Math.sin(angle) * r;
+              });
+            }
+            gv.graphData({ nodes, links });
           } else {
-             gv.graphData({ nodes, links });
+            gv.graphData({ nodes, links });
           }
-          
+
           // 在布局变化后，确保图谱居中并可见于当前视口
           setTimeout(() => {
             // zoomToFit(duration, padding, filterFn)
-            gv.zoomToFit(400, 100); 
-            
+            gv.zoomToFit(400, 100);
+
             // 若节点极少，zoomToFit 可能放大过度（如 scale > 2），
             // 导致节点显得巨大。因此需对缩放级别做上限处理。
             setTimeout(() => {
@@ -258,7 +258,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         // 恢复仿真参数，允许力导向布局计算
         gv.d3Force('charge').strength(-150);
         gv.cooldownTicks(90);
-        
+
         // Reset to normal data
         const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
         const nodes = (d.nodes || []).map((n: any) => ({
@@ -335,13 +335,16 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             target: l.to,
           }));
           gv.graphData({ nodes: nodesG, links: linksG });
-        
-        // 当有新数据载入时，恢复排斥力以允许初始布局计算
-        // if (nodesG.length > 0) {
-        //   gv.d3Force('charge').strength(-80);
-        // }
 
-          const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+          // 当有新数据载入时，恢复排斥力以允许初始布局计算
+          // if (nodesG.length > 0) {
+          //   gv.d3Force('charge').strength(-80);
+          // }
+
+          const _gv = gv as any;
+          if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+          if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+          if (_gv.cooldownTicks) _gv.cooldownTicks(0);
           return;
         }
         const neighborIds = new Set<string>();
@@ -378,7 +381,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           target: l.to,
         }));
         gv.graphData({ nodes: nodesG, links: linksG });
-        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+        const _gv = gv as any;
+        if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+        if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+        if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
       },
       [sketchModel.editor, onSelectionChange],
@@ -390,14 +396,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const gv = gvRef.current;
         if (!gv) return;
         const { nodes, links } = gv.graphData();
-        
+
         const nodesToRemove = new Set<string>();
-        
+
         if (target) {
           if (target.type === 'link') {
             const id = target.data?.id || target.data?.uuid;
             const newLinks = links.filter((l: any) => l.id !== id);
-            
+
             // Lock nodes to prevent explosion
             nodes.forEach((n: any) => {
               n.fx = n.x;
@@ -405,7 +411,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             });
 
             gv.graphData({ nodes, links: newLinks });
-            const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+            const _gv = gv as any;
+            if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+            if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+            if (_gv.cooldownTicks) _gv.cooldownTicks(0);
             onSelectionChange?.();
             return;
           } else {
@@ -424,7 +433,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           const t = typeof l.target === 'object' ? l.target.id : l.target;
           return !nodesToRemove.has(s) && !nodesToRemove.has(t);
         });
-        
+
         // Lock remaining nodes to prevent explosion
         newNodes.forEach((n: any) => {
           n.fx = n.x;
@@ -432,7 +441,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         });
 
         gv.graphData({ nodes: newNodes, links: newLinks });
-        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+        const _gv = gv as any;
+        if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+        if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+        if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
       },
       [pushHistory, onSelectionChange],
@@ -471,7 +483,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         // Trigger update
         gv.nodeColor(gv.nodeColor());
         gv.linkColor(gv.linkColor());
-        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+        const _gv = gv as any;
+        if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+        if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+        if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
       },
       [onSelectionChange],
@@ -499,7 +514,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
-      
+
       // Fix node positions
       nodes.forEach((n: any) => {
         n.fx = n.x;
@@ -514,23 +529,30 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       const weights = nodes.map((n: any) => {
-        const inDegree = links.filter((l: any) => (typeof l.target === 'object' ? l.target.id : l.target) === n.id).length;
-        const outDegree = links.filter((l: any) => (typeof l.source === 'object' ? l.source.id : l.source) === n.id).length;
+        const inDegree = links.filter(
+          (l: any) => (typeof l.target === 'object' ? l.target.id : l.target) === n.id,
+        ).length;
+        const outDegree = links.filter(
+          (l: any) => (typeof l.source === 'object' ? l.source.id : l.source) === n.id,
+        ).length;
         return { id: n.id, weight: inDegree + outDegree };
       });
 
-      const maxWeight = Math.max(...weights.map(w => w.weight), 1);
+      const maxWeight = Math.max(...weights.map((w) => w.weight), 1);
       const minSize = 6;
       const maxSize = 20;
 
       nodes.forEach((n: any) => {
-        const weightObj = weights.find(w => w.id === n.id);
+        const weightObj = weights.find((w) => w.id === n.id);
         const weight = weightObj ? weightObj.weight : 0;
         // 线性缩放: size = minSize + (weight / maxWeight) * (maxSize - minSize)
         n.val = minSize + (weight / maxWeight) * (maxSize - minSize);
       });
       gv.nodeVal(gv.nodeVal()); // Update visual only
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
       message.success('已根据出入度权重调整节点大小');
     }, [pushHistory, message, onSelectionChange]);
@@ -551,7 +573,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         n.val = n._originalVal !== undefined ? n._originalVal : 7;
       });
       gv.nodeVal(gv.nodeVal()); // Update visual only
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
       message.success('已重置节点大小');
     }, [pushHistory, message, onSelectionChange]);
@@ -598,7 +623,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       gv.graphData({ nodes, links: newLinks });
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, onSelectionChange, message]);
 
@@ -630,7 +658,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       gv.graphData({ nodes, links: newLinks });
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, onSelectionChange, message]);
 
@@ -639,7 +670,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
-      
+
       // Fix node positions to prevent "jumping"
       nodes.forEach((n: any) => {
         n.fx = n.x;
@@ -647,7 +678,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       // Reset particles
-      links.forEach((l: any) => { l._forceParticles = false; });
+      links.forEach((l: any) => {
+        l._forceParticles = false;
+      });
 
       let found = 0;
       nodes.forEach((n: any) => {
@@ -663,20 +696,27 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           n.showSelected = false;
         }
       });
-      
+
       if (found === 0) {
         message.warning('暂无孤立点');
       } else {
         message.success(`已检测到 ${found} 个孤立点`);
       }
-      
+
       gv.nodeColor(gv.nodeColor()); // Trigger node redraw
       gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
-      
+
       // Force update particles
-      gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
-      gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      gv.linkDirectionalParticles((l: any) =>
+        (showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0,
+      );
+      gv.linkDirectionalParticleSpeed((l: any) =>
+        (showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0,
+      );
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, message, onSelectionChange]);
 
@@ -685,7 +725,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
-      
+
       // Fix node positions to prevent "jumping"
       nodes.forEach((n: any) => {
         n.fx = n.x;
@@ -693,7 +733,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       // Reset particles
-      links.forEach((l: any) => { l._forceParticles = false; });
+      links.forEach((l: any) => {
+        l._forceParticles = false;
+      });
 
       let found = 0;
       nodes.forEach((n: any) => {
@@ -702,8 +744,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             (typeof l.source === 'object' ? l.source.id : l.source) === n.id ||
             (typeof l.target === 'object' ? l.target.id : l.target) === n.id,
         ).length;
-        
-        if (degree === 1) { // 悬边的定义通常是度为 1 的点连接的边
+
+        if (degree === 1) {
+          // 悬边的定义通常是度为 1 的点连接的边
           n.showSelected = true;
           found++;
           // Particles for connected edges
@@ -724,14 +767,21 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       } else {
         message.success(`已检测到 ${found} 条悬边相关的点`);
       }
-      
+
       gv.nodeColor(gv.nodeColor()); // Trigger node redraw
       gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
-      
+
       // Force update particles
-      gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
-      gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      gv.linkDirectionalParticles((l: any) =>
+        (showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0,
+      );
+      gv.linkDirectionalParticleSpeed((l: any) =>
+        (showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0,
+      );
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, message, onSelectionChange]);
 
@@ -740,15 +790,17 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
-      
+
       // Fix node positions to prevent "jumping"
       nodes.forEach((n: any) => {
         n.fx = n.x;
         n.fy = n.y;
       });
 
-      links.forEach((l: any) => { l._forceParticles = false; });
-      
+      links.forEach((l: any) => {
+        l._forceParticles = false;
+      });
+
       const pairs = new Set<string>();
       const cycleLinks = new Set<string>();
 
@@ -767,7 +819,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           cycleLinks.add(reverse.id);
         }
       });
-      
+
       nodes.forEach((n: any) => {
         if (pairs.has(n.id)) {
           n.showSelected = true;
@@ -790,11 +842,18 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
       gv.nodeColor(gv.nodeColor()); // Trigger node redraw
       gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
-      
+
       // Force update particles
-      gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
-      gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      gv.linkDirectionalParticles((l: any) =>
+        (showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0,
+      );
+      gv.linkDirectionalParticleSpeed((l: any) =>
+        (showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0,
+      );
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, message, onSelectionChange]);
 
@@ -813,13 +872,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
         const selected = nodes.filter((n: any) => n.showSelected);
         if (selected.length === 0) return;
-        
+
         // Reset particles and selection for links first
-        links.forEach((l: any) => { 
-          l._forceParticles = false; 
+        links.forEach((l: any) => {
+          l._forceParticles = false;
           l.showSelected = false;
         });
-        
+
         const visited = new Set<string>();
         const queue: { id: string; step: number }[] = selected.map((n: any) => ({ id: n.id, step: 0 }));
         selected.forEach((n: any) => visited.add(n.id));
@@ -861,14 +920,21 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             }
           });
         }
-        
+
         gv.nodeColor(gv.nodeColor()); // Trigger node redraw
         gv.linkColor(gv.linkColor()).linkWidth(gv.linkWidth()); // Trigger link redraw
-        
+
         // Force update particles
-        gv.linkDirectionalParticles((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0));
-        gv.linkDirectionalParticleSpeed((l: any) => ((showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0));
-        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+        gv.linkDirectionalParticles((l: any) =>
+          (showParticlesRef.current && l.showSelected) || l._forceParticles ? 4 : 0,
+        );
+        gv.linkDirectionalParticleSpeed((l: any) =>
+          (showParticlesRef.current && l.showSelected) || l._forceParticles ? 0.005 : 0,
+        );
+        const _gv = gv as any;
+        if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+        if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+        if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
       },
       [pushHistory, onSelectionChange],
@@ -925,7 +991,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       gv.graphData({ nodes, links: newLinks });
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, message, onSelectionChange]);
 
@@ -965,7 +1034,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       gv.graphData({ nodes, links: newLinks });
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [pushHistory, message, onSelectionChange]);
 
@@ -973,7 +1045,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const gv = gvRef.current;
       if (!gv) return;
       const { nodes, links } = gv.graphData();
-      
+
       // 1. 识别选中的节点和边
       const selectedNodes = nodes.filter((n: any) => n.showSelected);
       const selectedLinks = links.filter((l: any) => l.showSelected);
@@ -984,7 +1056,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       }
 
       pushHistory();
-      
+
       // 2. 收集需要保留的节点 ID（选中的节点 + 选中边的端点）
       // 使用 Set 存储以提高查询效率，同时兼容 id 和 uuid，统一转为字符串处理
       const keepNodeIds = new Set<string>();
@@ -992,10 +1064,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         if (n.id !== undefined && n.id !== null) keepNodeIds.add(n.id.toString());
         if (n.uuid !== undefined && n.uuid !== null) keepNodeIds.add(n.uuid.toString());
       });
-      
+
       selectedLinks.forEach((l: any) => {
-        const s = typeof l.source === 'object' ? (l.source.id || l.source.uuid) : l.source;
-        const t = typeof l.target === 'object' ? (l.target.id || l.target.uuid) : l.target;
+        const s = typeof l.source === 'object' ? l.source.id || l.source.uuid : l.source;
+        const t = typeof l.target === 'object' ? l.target.id || l.target.uuid : l.target;
         if (s !== undefined && s !== null) keepNodeIds.add(s.toString());
         if (t !== undefined && t !== null) keepNodeIds.add(t.toString());
       });
@@ -1008,8 +1080,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       const newLinks = links.filter((l: any) => {
-        const s = typeof l.source === 'object' ? (l.source.id || l.source.uuid) : l.source;
-        const t = typeof l.target === 'object' ? (l.target.id || l.target.uuid) : l.target;
+        const s = typeof l.source === 'object' ? l.source.id || l.source.uuid : l.source;
+        const t = typeof l.target === 'object' ? l.target.id || l.target.uuid : l.target;
         return s !== undefined && t !== undefined && keepNodeIds.has(s.toString()) && keepNodeIds.has(t.toString());
       });
 
@@ -1034,9 +1106,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       }
 
       // 6. 停止仿真并触发重绘，确保样式（如选中高亮）正确显示
-      const _gv = gv as any; 
-      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); 
-      if (_gv.d3Force) _gv.d3Force("charge").strength(0); 
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
       if (_gv.cooldownTicks) _gv.cooldownTicks(0);
 
       // 强制触发重绘以应用选中状态样式
@@ -1054,7 +1126,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const currentData = gv.graphData();
       redoStackRef.current.push(cloneGraphData(currentData.nodes, currentData.links));
       const prevState = historyRef.current.pop();
-      
+
       // Reset velocity to prevent jumping and lock positions
       prevState.nodes.forEach((n: any) => {
         n.vx = 0;
@@ -1062,14 +1134,17 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         n.fx = n.x;
         n.fy = n.y;
       });
-      
+
       gv.graphData(prevState);
-      
+
       // Refresh visuals
       gv.nodeColor(gv.nodeColor());
       gv.linkColor(gv.linkColor());
       gv.linkDirectionalParticles(gv.linkDirectionalParticles());
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [onSelectionChange]);
 
@@ -1080,7 +1155,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       const currentData = gv.graphData();
       historyRef.current.push(cloneGraphData(currentData.nodes, currentData.links));
       const nextState = redoStackRef.current.pop();
-      
+
       // Reset velocity and lock positions
       nextState.nodes.forEach((n: any) => {
         n.vx = 0;
@@ -1090,11 +1165,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       });
 
       gv.graphData(nextState);
-      
+
       gv.nodeColor(gv.nodeColor());
       gv.linkColor(gv.linkColor());
       gv.linkDirectionalParticles(gv.linkDirectionalParticles());
-      const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+      const _gv = gv as any;
+      if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+      if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+      if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       onSelectionChange?.();
     }, [onSelectionChange]);
 
@@ -1103,7 +1181,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         const gv = gvRef.current;
         if (!gv) return;
         const { nodes } = gv.graphData();
-        
+
         // Fix node positions
         nodes.forEach((n: any) => {
           n.fx = n.x;
@@ -1121,7 +1199,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           gv.nodeColor(gv.nodeColor());
           onSelectionChange?.();
         }
-        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+        const _gv = gv as any;
+        if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+        if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+        if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       },
       [onSelectionChange],
     );
@@ -1142,13 +1223,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         console.log('Selecting by tag:', tag);
         nodes.forEach((n: any) => {
           // Debugging: log node structure to confirm where tag information is stored
-          // console.log('Node check:', n); 
+          // console.log('Node check:', n);
           // Check properties if tag not in label/name
           // Prioritize label/name as type is often 'Tag'
           const nodeTag = n.label || n.name || n.tag || 'default';
           // If tag is stored in properties
-          const propertyTag = n.properties?.tag || n.properties?.label; 
-          
+          const propertyTag = n.properties?.tag || n.properties?.label;
+
           if (nodeTag === tag || propertyTag === tag) {
             n.showSelected = true;
             found = true;
@@ -1161,7 +1242,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         } else {
           console.log('No nodes found for tag:', tag);
         }
-        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+        const _gv = gv as any;
+        if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+        if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+        if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       },
       [onSelectionChange],
     );
@@ -1181,14 +1265,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         let found = false;
         console.log('Selecting by edge type:', type);
         links.forEach((l: any) => {
-           // Debugging: log link structure
-           // console.log('Link check:', l);
-           // Prioritize label/name over type because type is often hardcoded to 'Edge' in mapping
-           const edgeType = l.label || l.name || l.type || 'default';
-           if (edgeType === type) {
-             l.showSelected = true;
-             found = true;
-           }
+          // Debugging: log link structure
+          // console.log('Link check:', l);
+          // Prioritize label/name over type because type is often hardcoded to 'Edge' in mapping
+          const edgeType = l.label || l.name || l.type || 'default';
+          if (edgeType === type) {
+            l.showSelected = true;
+            found = true;
+          }
         });
         if (found) {
           console.log('Found edges for type:', type);
@@ -1200,46 +1284,55 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         } else {
           console.log('No edges found for type:', type);
         }
-        const _gv = gv as any; if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0); if (_gv.d3Force) _gv.d3Force("charge").strength(0); if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+        const _gv = gv as any;
+        if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+        if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+        if (_gv.cooldownTicks) _gv.cooldownTicks(0);
       },
       [onSelectionChange],
     );
 
-    const snapshot = useCallback((name: string, remark: string) => {
-      try {
-        const el = gvContainerRef.current;
-        if (!el) return;
+    const snapshot = useCallback(
+      (name: string, remark: string) => {
+        try {
+          const el = gvContainerRef.current;
+          if (!el) return;
 
-        const download = (url: string) => {
-          const a = document.createElement('a');
-          a.href = url;
-          const fileName = remark ? `${name || 'snapshot'}-${remark}.png` : `${name || 'snapshot'}.png`;
-          a.download = fileName;
-          a.click();
-        };
+          const download = (url: string) => {
+            const a = document.createElement('a');
+            a.href = url;
+            const fileName = remark ? `${name || 'snapshot'}-${remark}.png` : `${name || 'snapshot'}.png`;
+            a.download = fileName;
+            a.click();
+          };
 
-        const canvas = el.querySelector('canvas');
-        if (canvas) {
-          try {
-            const url = canvas.toDataURL('image/png');
-            download(url);
-            return;
-          } catch (e) {
-            console.warn('Canvas export failed, trying dom-to-image', e);
+          const canvas = el.querySelector('canvas');
+          if (canvas) {
+            try {
+              const url = canvas.toDataURL('image/png');
+              download(url);
+              return;
+            } catch (e) {
+              console.warn('Canvas export failed, trying dom-to-image', e);
+            }
           }
-        }
 
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const domtoimage = require('dom-to-image');
-        domtoimage.toPng(el, { bgcolor: '#FFFFFF' }).then(download).catch((error: any) => {
+          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          const domtoimage = require('dom-to-image');
+          domtoimage
+            .toPng(el, { bgcolor: '#FFFFFF' })
+            .then(download)
+            .catch((error: any) => {
+              console.warn('Snapshot failed:', error);
+              message.error('导出图片失败');
+            });
+        } catch (error) {
           console.warn('Snapshot failed:', error);
           message.error('导出图片失败');
-        });
-      } catch (error) {
-        console.warn('Snapshot failed:', error);
-        message.error('导出图片失败');
-      }
-    }, [message]);
+        }
+      },
+      [message],
+    );
 
     const getThumbnail = useCallback(() => {
       return new Promise<string>((resolve, reject) => {
@@ -1259,13 +1352,16 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               console.warn('Canvas toDataURL failed', err);
             }
           }
-          
+
           // Fallback to dom-to-image if canvas method fails or canvas not found
           // eslint-disable-next-line @typescript-eslint/no-var-requires
           const domtoimage = require('dom-to-image');
-          domtoimage.toPng(el, { bgcolor: '#FFFFFF', quality: 0.5 }).then((url: string) => {
-            resolve(url);
-          }).catch((err: any) => reject(err));
+          domtoimage
+            .toPng(el, { bgcolor: '#FFFFFF', quality: 0.5 })
+            .then((url: string) => {
+              resolve(url);
+            })
+            .catch((err: any) => reject(err));
         } catch (error) {
           reject(error);
         }
@@ -1308,22 +1404,31 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
     );
 
     const zoomIn = useCallback(() => {
-    const gv = gvRef.current;
-    if (!gv) return;
-    const currentZoom = gv.zoom();
-    gv.zoom(currentZoom * 1.2, 400);
-  }, []);
-
-  const zoomOut = useCallback(() => {
-    const gv = gvRef.current;
-    if (!gv) return;
-    const currentZoom = gv.zoom();
-    gv.zoom(currentZoom * 0.8, 400);
-  }, []);
-
-  const getSelectionStatus = useCallback(() => {
       const gv = gvRef.current;
-      if (!gv) return { hasSelection: false, hasMultiSelection: false, selectedNodes: 0, selectedEdges: 0, canUndo: false, canRedo: false, isClustered: false };
+      if (!gv) return;
+      const currentZoom = gv.zoom();
+      gv.zoom(currentZoom * 1.2, 400);
+    }, []);
+
+    const zoomOut = useCallback(() => {
+      const gv = gvRef.current;
+      if (!gv) return;
+      const currentZoom = gv.zoom();
+      gv.zoom(currentZoom * 0.8, 400);
+    }, []);
+
+    const getSelectionStatus = useCallback(() => {
+      const gv = gvRef.current;
+      if (!gv)
+        return {
+          hasSelection: false,
+          hasMultiSelection: false,
+          selectedNodes: 0,
+          selectedEdges: 0,
+          canUndo: false,
+          canRedo: false,
+          isClustered: false,
+        };
       const { nodes, links } = gv.graphData();
       const selectedNodes = nodes.filter((n: any) => n.showSelected);
       const selectedEdges = links.filter((l: any) => l.showSelected);
@@ -1372,9 +1477,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           showParticlesRef.current = enable;
           const gv = gvRef.current;
           if (gv) {
-             // Trigger re-evaluation of link properties by passing a new function reference or just re-setting
-             gv.linkDirectionalParticles(gv.linkDirectionalParticles())
-               .linkDirectionalParticleSpeed(gv.linkDirectionalParticleSpeed());
+            // Trigger re-evaluation of link properties by passing a new function reference or just re-setting
+            gv.linkDirectionalParticles(gv.linkDirectionalParticles()).linkDirectionalParticleSpeed(
+              gv.linkDirectionalParticleSpeed(),
+            );
           }
         },
         selectByTag,
@@ -1440,7 +1546,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           overlay.removeEventListener('mousemove', onMouseMove);
           if (tooltipEl) tooltipEl.style.display = 'none';
         };
-        
+
         let hoverState: 'node' | 'link' | null = null;
 
         try {
@@ -1480,10 +1586,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
-              
+
               // Draw background for label
               const textWidth = ctx.measureText(label).width;
-              const bckgDimensions = [textWidth, fontSize].map(n => n + fontSize * 0.2); 
+              const bckgDimensions = [textWidth, fontSize].map((n) => n + fontSize * 0.2);
               ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
               ctx.fillRect(-bckgDimensions[0] / 2, -bckgDimensions[1] / 2, bckgDimensions[0], bckgDimensions[1]);
 
@@ -1525,7 +1631,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               const el = document.getElementById('sketch-view-tooltip');
               if (!el) return;
               if (hoverState === 'node') return;
-              
+
               if (link) {
                 hoverState = 'link';
                 overlay.style.cursor = 'pointer';
@@ -1535,7 +1641,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                   .join('');
                 el.innerHTML = `
                   <div style="padding:8px; background:#fff; color:#333; border-radius:4px; font-size:12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border: 1px solid #f0f0f0;">
-                    <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #eee; padding-bottom:4px;">${link.label || link.type}</div>
+                    <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #eee; padding-bottom:4px;">${
+                      link.label || link.type
+                    }</div>
                     <div style="margin-bottom:4px; color:#999;">ID: ${link.id}</div>
                     ${propStr}
                   </div>
@@ -1553,12 +1661,16 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             .nodeRelSize(5)
             .linkSource('source')
             .linkTarget('target')
-            .linkColor((link: any) => link.showSelected ? '#1890ff' : '#999')
-            .linkWidth((link: any) => link.showSelected ? 3 : 1.5)
+            .linkColor((link: any) => (link.showSelected ? '#1890ff' : '#999'))
+            .linkWidth((link: any) => (link.showSelected ? 3 : 1.5))
             .linkDirectionalArrowLength(3.5)
             .linkDirectionalArrowRelPos(1)
-            .linkDirectionalParticles((link: any) => ((showParticlesRef.current && link.showSelected) || link._forceParticles ? 4 : 0))
-            .linkDirectionalParticleSpeed((link: any) => ((showParticlesRef.current && link.showSelected) || link._forceParticles ? 0.005 : 0))
+            .linkDirectionalParticles((link: any) =>
+              (showParticlesRef.current && link.showSelected) || link._forceParticles ? 4 : 0,
+            )
+            .linkDirectionalParticleSpeed((link: any) =>
+              (showParticlesRef.current && link.showSelected) || link._forceParticles ? 0.005 : 0,
+            )
             .linkDirectionalParticleWidth(4)
             .nodePointerAreaPaint((node: any, color: string, ctx: CanvasRenderingContext2D) => {
               ctx.fillStyle = color;
@@ -1587,7 +1699,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               // 仅重绘画布，不触发仿真重加热
               gv.nodeColor(gv.nodeColor());
               gv.linkColor(gv.linkColor());
-              
+
               onSelectionChange?.();
             })
             .onLinkClick((link: any, event: any) => {
@@ -1602,7 +1714,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               // 仅重绘画布
               gv.nodeColor(gv.nodeColor());
               gv.linkColor(gv.linkColor());
-              
+
               onSelectionChange?.();
             })
             .onBackgroundClick(() => {
@@ -1629,62 +1741,62 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 // 仅重绘画布
                 gv.nodeColor(gv.nodeColor());
                 gv.linkColor(gv.linkColor());
-                
+
                 onSelectionChange?.();
               }
             })
             .onNodeRightClick((node: any, event: any) => {
-                // event.preventDefault(); // Removed to avoid passive listener error
-                // const rect = overlay.getBoundingClientRect();
-                // const x = event.clientX - rect.left;
-                // const y = event.clientY - rect.top;
-                onContextMenu(event.clientX, event.clientY, { type: 'node', data: node });
-             })
-             .onLinkRightClick((link: any, event: any) => {
-                // event.preventDefault(); // Removed to avoid passive listener error
-                // const rect = overlay.getBoundingClientRect();
-                // const x = event.clientX - rect.left;
-                // const y = event.clientY - rect.top;
-                onContextMenu(event.clientX, event.clientY, { type: 'link', data: link });
-             })
+              // event.preventDefault(); // Removed to avoid passive listener error
+              // const rect = overlay.getBoundingClientRect();
+              // const x = event.clientX - rect.left;
+              // const y = event.clientY - rect.top;
+              onContextMenu(event.clientX, event.clientY, { type: 'node', data: node });
+            })
+            .onLinkRightClick((link: any, event: any) => {
+              // event.preventDefault(); // Removed to avoid passive listener error
+              // const rect = overlay.getBoundingClientRect();
+              // const x = event.clientX - rect.left;
+              // const y = event.clientY - rect.top;
+              onContextMenu(event.clientX, event.clientY, { type: 'link', data: link });
+            })
             .nodeCanvasObject((node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
-               const label = node.name || node.label || '';
-               // Use node.val for radius if it exists, otherwise default to 7
-               const r = node.val || 7;
-               
-               // Font size should be responsive to zoom, but with a maximum size to avoid overwhelming the view
-               // 12 / globalScale means it's always roughly 12px on screen
-               const fontSize = 12 / globalScale;
-               ctx.font = `${fontSize}px Sans-Serif`;
-               
-               // Draw node
-               ctx.beginPath();
-               ctx.arc(node.x, node.y, r, 0, 2 * Math.PI, false);
-               ctx.fillStyle = node.color || node.fill || '#FF7875';
-               ctx.fill();
-               
-               // Selection
-               if (node.showSelected) {
-                  ctx.strokeStyle = '#1890ff';
-                  ctx.lineWidth = 2 / globalScale;
-                  ctx.stroke();
-               } else if (node.strokeColor) {
-                  ctx.strokeStyle = node.strokeColor;
-                  ctx.lineWidth = 1 / globalScale;
-                  ctx.stroke();
-               }
+              const label = node.name || node.label || '';
+              // Use node.val for radius if it exists, otherwise default to 7
+              const r = node.val || 7;
 
-               // Label - only draw if zoomed in enough or always draw?
-               // Usually labels are hidden when zoomed out too far, but here we keep them 12px on screen.
-               // Let's add a check to hide labels if they would overlap too much or if we are extremely zoomed out
-               if (globalScale > 0.2) {
-                 ctx.textAlign = 'center';
-                 ctx.textBaseline = 'middle';
-                 ctx.fillStyle = '#666';
-                 ctx.fillText(label, node.x, node.y + r + fontSize);
-               }
+              // Font size should be responsive to zoom, but with a maximum size to avoid overwhelming the view
+              // 12 / globalScale means it's always roughly 12px on screen
+              const fontSize = 12 / globalScale;
+              ctx.font = `${fontSize}px Sans-Serif`;
+
+              // Draw node
+              ctx.beginPath();
+              ctx.arc(node.x, node.y, r, 0, 2 * Math.PI, false);
+              ctx.fillStyle = node.color || node.fill || '#FF7875';
+              ctx.fill();
+
+              // Selection
+              if (node.showSelected) {
+                ctx.strokeStyle = '#1890ff';
+                ctx.lineWidth = 2 / globalScale;
+                ctx.stroke();
+              } else if (node.strokeColor) {
+                ctx.strokeStyle = node.strokeColor;
+                ctx.lineWidth = 1 / globalScale;
+                ctx.stroke();
+              }
+
+              // Label - only draw if zoomed in enough or always draw?
+              // Usually labels are hidden when zoomed out too far, but here we keep them 12px on screen.
+              // Let's add a check to hide labels if they would overlap too much or if we are extremely zoomed out
+              if (globalScale > 0.2) {
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#666';
+                ctx.fillText(label, node.x, node.y + r + fontSize);
+              }
             });
-            
+
           gvRef.current = gv;
 
           // 彻底禁用交互时的仿真重加热，防止点击或选择时节点位移
@@ -1696,11 +1808,11 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           gv.d3Force('charge').strength(-150); // 增加排斥力，让节点更分散，原值 -80
           gv.d3Force('link').distance(120); // 增加边长，拉开节点距离，原值 80
           gv.d3Force('center').strength(0.05); // 减小向心力强度，防止节点过于向中心靠拢，原值 0.1
-          
+
           // 彻底解决点击或操作时图表抖动的问题
           (gv as any).d3AlphaTarget(0); // 确保交互不会自动大幅提升 alpha
           (gv as any).d3AlphaMin(0.005); // 仿真达到这个阈值即停止，默认很小
-          
+
           // 当仿真停止时，固定所有节点的位置，防止后续交互导致位移
           (gv as any).onEngineStop(() => {
             const { nodes } = gv.graphData();
@@ -1723,7 +1835,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             // 拖拽结束后强制停止仿真，防止其余节点位移
             (gv as any).d3AlphaTarget(0);
           });
-          
+
           const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
           const nodes = (d.nodes || []).map((n: any) => ({
             id: n.uuid,
@@ -1744,10 +1856,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             target: l.to,
           }));
           gv.graphData({ nodes, links });
-          
+
           // 初始加载时强制开启一次仿真扩散
           const _gv = gv as any;
-          if (_gv.d3Force) _gv.d3Force("charge").strength(-150);
+          if (_gv.d3Force) _gv.d3Force('charge').strength(-150);
           if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0.3);
           if (_gv.cooldownTicks) _gv.cooldownTicks(120);
         } catch (error) {
@@ -1792,8 +1904,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 reinitTimerRef.current = window.setTimeout(async () => {
                   const ov = overlayRef.current || overlay;
                   if (ov && gvRef.current) {
-                     gvRef.current.width(w);
-                     gvRef.current.height(h);
+                    gvRef.current.width(w);
+                    gvRef.current.height(h);
                   }
                 }, 100);
               }
@@ -1813,10 +1925,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         canceled = true;
         tooltipCleanupRef.current?.();
         try {
-           // Cleanup ForceGraph? It is just a DOM element manipulation usually
-           if (gvContainerRef.current) {
-              gvContainerRef.current.innerHTML = '';
-           }
+          // Cleanup ForceGraph? It is just a DOM element manipulation usually
+          if (gvContainerRef.current) {
+            gvContainerRef.current.innerHTML = '';
+          }
         } catch (e) {
           // ignore
         }
@@ -1849,7 +1961,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         if (oldNodes.length > 0) {
           pushHistory();
         }
-        
+
         const posMap = new Map();
         oldNodes.forEach((n: any) => {
           posMap.set(n.id, { x: n.x, y: n.y, fx: n.fx, fy: n.fy, vx: n.vx, vy: n.vy });
@@ -1874,7 +1986,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             fy: pos ? pos.fy : undefined,
           };
         });
-        
+
         const linksG = (d.lines || []).map((l: any) => {
           const source = l.from?.uuid || l.from?.id || l.from;
           const target = l.to?.uuid || l.to?.id || l.to;
@@ -1889,24 +2001,24 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         });
 
         console.log('SketchView update links:', {
-           count: linksG.length,
-           sample: linksG[0],
-           nodesMapSize: posMap.size
+          count: linksG.length,
+          sample: linksG[0],
+          nodesMapSize: posMap.size,
         });
-        
+
         gv.graphData({ nodes: nodesG, links: linksG });
-        
+
         // 当有新数据载入时，恢复排斥力以允许初始布局计算
         const _gv = gv as any;
         if (oldNodes.length === 0 && nodesG.length > 0) {
           // 初始加载：允许扩散
-          if (_gv.d3Force) _gv.d3Force("charge").strength(-150);
+          if (_gv.d3Force) _gv.d3Force('charge').strength(-150);
           if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0.3); // 给一点初始动力
           if (_gv.cooldownTicks) _gv.cooldownTicks(120);
         } else {
           // 交互更新：保持静止
           if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
-          if (_gv.d3Force) _gv.d3Force("charge").strength(0);
+          if (_gv.d3Force) _gv.d3Force('charge').strength(0);
           if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         }
       }

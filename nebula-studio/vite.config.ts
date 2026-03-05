@@ -61,6 +61,14 @@ export default defineConfig({
         target: `http://${proxyHost}`,
         changeOrigin: true,
       },
+      '/data': {
+        target: 'http://111.170.175.196:51290',
+        changeOrigin: true,
+      },
+      '/filter': {
+        target: 'http://111.170.175.196:51290',
+        changeOrigin: true,
+      },
       '/nebula_ws': {
         target: `ws://${proxyHost}`,
         changeOrigin: true,

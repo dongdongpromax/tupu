@@ -5,6 +5,7 @@ import { useStore } from '@app/stores';
 import { useI18n } from '@vesoft-inc/i18n';
 import { useHistory } from 'react-router-dom';
 import { ArrowRightOutlined, DatabaseOutlined, ApartmentOutlined } from '@ant-design/icons';
+import axios from 'axios';
 import cls from 'classnames';
 import styles from './index.module.less';
 
@@ -25,16 +26,39 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
 
   const loadSpaces = async () => {
     setLoading(true);
-    const { code, data } = await schema.getSpaces();
-    if (code === 0) {
-      const spaceList = data?.sort() || [];
-      if (spaceList.length === 0) {
-        setSpaces(['demo']);
+    try {
+      const res = await axios.get('/data/getQuery');
+      const data = res.data as any;
+      if (res.status === 200 && data?.code === 200) {
+        const spaceList = data.data?.graphs || [];
+        setSpaces(spaceList.sort());
       } else {
-        setSpaces(spaceList);
+        // Fallback to original method
+        const { code, data } = await schema.getSpaces();
+        if (code === 0) {
+          const spaceList = data?.sort() || [];
+          if (spaceList.length === 0) {
+            setSpaces(['demo']);
+          } else {
+            setSpaces(spaceList);
+          }
+        } else {
+          setSpaces(['demo']);
+        }
       }
-    } else {
-      setSpaces(['demo']);
+    } catch (error) {
+      console.error('Failed to fetch graphs from /data/getQuery, falling back to schema.getSpaces', error);
+      const { code, data } = await schema.getSpaces();
+      if (code === 0) {
+        const spaceList = data?.sort() || [];
+        if (spaceList.length === 0) {
+          setSpaces(['demo']);
+        } else {
+          setSpaces(spaceList);
+        }
+      } else {
+        setSpaces(['demo']);
+      }
     }
     setLoading(false);
   };
@@ -58,10 +82,7 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
               <Row className={styles.moduleIntro} gutter={[24, 24]}>
                 {spaces.map((item) => (
                   <Col xs={24} sm={12} md={8} lg={8} xl={6} key={item}>
-                    <div
-                      className={cls(styles.moduleItem, styles.withCover)}
-                      onClick={() => onSelect(item)}
-                    >
+                    <div className={cls(styles.moduleItem, styles.withCover)} onClick={() => onSelect(item)}>
                       <div className={styles.coverWrapper}>
                         <div
                           className={styles.cover}
@@ -90,22 +111,15 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
                             </span>
                           </div>
                         </div>
-                        <div className={styles.contentTitle}>
-                          {item === 'demo' ? intl.get('welcome.demos') : item}
-                        </div>
+                        <div className={styles.contentTitle}>{item === 'demo' ? intl.get('welcome.demos') : item}</div>
                         <div className={styles.contentDescription}>
                           <span className={styles.descInner}>
-                            {item === 'demo'
-                              ? intl.get('doc.basketballplayerIntro')
-                              : intl.get('console.selectSpace')}
+                            {item === 'demo' ? intl.get('doc.basketballplayerIntro') : intl.get('console.selectSpace')}
                           </span>
                         </div>
                         <div className={styles.contentFooter}>
                           <div className={styles.actionWrapper}>
-                            <Button 
-                              type="primary" 
-                              className={styles.action}
-                            >
+                            <Button type="primary" className={styles.action}>
                               {intl.get('common.enter')}
                               <ArrowRightOutlined style={{ marginLeft: 8 }} />
                             </Button>
@@ -122,8 +136,8 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
                   description={<span style={{ color: '#8c8c8c', fontSize: '16px' }}>{intl.get('sketch.noData')}</span>}
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
                 >
-                  <Button 
-                    type="primary" 
+                  <Button
+                    type="primary"
                     size="large"
                     style={{ borderRadius: '8px', fontWeight: 600, marginTop: '16px' }}
                     onClick={() => history.push('/schema-merged')}
