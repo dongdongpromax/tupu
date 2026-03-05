@@ -253,7 +253,7 @@ const SearchPage: React.FC = () => {
       try {
         const res = await getVerticesFromGraph({
           graphName,
-          userId: 0,
+          limit: 1000,
           searchStatus: 0,
         });
 

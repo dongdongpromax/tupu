@@ -8,7 +8,6 @@ export const getVerticesFromGraph = (params: {
   searchStatus?: number;
   searchText?: string;
   text?: string;
-  userId?: number;
 }) => {
   return post('/filter/getVerticesFromGraph')(params);
 };
