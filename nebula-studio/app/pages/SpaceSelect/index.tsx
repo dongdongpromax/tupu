@@ -4,7 +4,7 @@ import { observer } from 'mobx-react-lite';
 import { useStore } from '@app/stores';
 import { useI18n } from '@vesoft-inc/i18n';
 import { useHistory } from 'react-router-dom';
-import { ArrowRightOutlined, DatabaseOutlined, ApartmentOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, DeploymentUnitOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import cls from 'classnames';
 import styles from './index.module.less';
@@ -19,6 +19,17 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
   const history = useHistory();
   const [loading, setLoading] = useState(false);
   const [spaces, setSpaces] = useState<string[]>([]);
+
+  const gradients = [
+    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+    'linear-gradient(135deg, #2af598 0%, #009efd 100%)',
+    'linear-gradient(135deg, #6a11cb 0%, #2575fc 100%)',
+    'linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%)',
+    'linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)',
+    'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)',
+    'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)',
+    'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
+  ];
 
   useEffect(() => {
     loadSpaces();
@@ -77,19 +88,20 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
           </div>
         ) : (
           <div className={styles.docBox}>
-            <div className={styles.header}>{intl.get('console.selectSpace')}</div>
             {spaces.length > 0 ? (
               <Row className={styles.moduleIntro} gutter={[24, 24]}>
-                {spaces.map((item) => (
+                {spaces.map((item, index) => (
                   <Col xs={24} sm={12} md={8} lg={8} xl={6} key={item}>
                     <div className={cls(styles.moduleItem, styles.withCover)} onClick={() => onSelect(item)}>
                       <div className={styles.coverWrapper}>
                         <div
                           className={styles.cover}
                           style={{
-                            backgroundImage: `url(${process.env.CDN_PATH || '/'}images/welcome/basketballplayer.png)`,
+                            background: gradients[index % gradients.length],
                           }}
-                        />
+                        >
+                          <DeploymentUnitOutlined className={styles.coverIcon} />
+                        </div>
                       </div>
                       <div className={styles.withCoverContent}>
                         <div className={styles.contentHeader}>
@@ -98,23 +110,11 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
                               {item === 'demo' ? 'Demo' : 'Space'}
                             </Tag>
                           </div>
-                          <div className={styles.infoWrapper}>
-                            <span>
-                              <ApartmentOutlined style={{ marginRight: 6, color: '#1d39c4' }} />
-                              {intl.get('import.edgeText')}
-                              <strong>-</strong>
-                            </span>
-                            <span>
-                              <DatabaseOutlined style={{ marginRight: 6, color: '#1d39c4' }} />
-                              {intl.get('import.vertexText')}
-                              <strong>-</strong>
-                            </span>
-                          </div>
                         </div>
                         <div className={styles.contentTitle}>{item === 'demo' ? intl.get('welcome.demos') : item}</div>
                         <div className={styles.contentDescription}>
                           <span className={styles.descInner}>
-                            {item === 'demo' ? intl.get('doc.basketballplayerIntro') : intl.get('console.selectSpace')}
+                            {item === 'demo' ? intl.get('doc.basketballplayerIntro') : ''}
                           </span>
                         </div>
                         <div className={styles.contentFooter}>

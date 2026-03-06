@@ -11,6 +11,7 @@ const SketchModeling = lazy(() => import('@app/pages/SketchModeling'));
 const Welcome = lazy(() => import('@app/pages/Welcome'));
 const SchemaMerged = lazy(() => import('@app/pages/SchemaMerged/index'));
 const Search = lazy(() => import('@app/pages/Search/index.tsx'));
+const Explore = lazy(() => import('@app/pages/Explore/index.tsx'));
 
 export const RoutesList = [
   {
@@ -69,6 +70,11 @@ export const RoutesList = [
   {
     path: '/search',
     component: Search,
+    exact: true,
+  },
+  {
+    path: '/search/graph/:graphName',
+    component: Explore,
     exact: true,
   },
 ];
