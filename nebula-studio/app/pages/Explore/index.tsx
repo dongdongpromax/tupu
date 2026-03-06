@@ -91,6 +91,7 @@ const ExplorePage: React.FC = () => {
   const [, setIsOverview] = useState<boolean>(false);
   const [dataVersion, setDataVersion] = useState<number>(0);
   const [hasData, setHasData] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
   const [layout, setLayout] = useState<string>('circle');
   const sketchViewRef = useRef<SketchViewHandle>(null);
   const threeViewRef = useRef<ThreeViewHandle>(null);
@@ -293,6 +294,7 @@ const ExplorePage: React.FC = () => {
 
   const fetchGraphData = useCallback(
     async (graphName: string) => {
+      setLoading(true);
       try {
         const res = await getVerticesFromGraph({
           graphName,
@@ -342,6 +344,8 @@ const ExplorePage: React.FC = () => {
       } catch (error) {
         console.error('Fetch graph data failed:', error);
         message.error(intl.get('common.requestError'));
+      } finally {
+        setLoading(false);
       }
     },
     [sketchModel.editor, intl],
@@ -781,6 +785,7 @@ const ExplorePage: React.FC = () => {
         />
 
         <GraphCanvas
+          loading={loading}
           viewMode={viewMode}
           hasData={hasData}
           onQuickStart={loadFakeGraph}

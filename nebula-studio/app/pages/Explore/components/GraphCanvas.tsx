@@ -4,6 +4,7 @@
 // - 通过 threeRef 提供 3D 画布的挂载点
 // - 右键菜单由 ContextMenu 组件承载，复用性更强
 import React, { useRef } from 'react';
+import { Spin } from 'antd';
 import emptyImg from '@app/static/images/empty.png';
 import styles from '../index.module.less';
 import ContextMenu from './ContextMenu';
@@ -12,6 +13,7 @@ import ContextMenu from './ContextMenu';
 export interface MenuState { visible: boolean; x: number; y: number; target?: any }
 
 interface Props {
+  loading?: boolean;
   viewMode: '2d' | '3d' | 'overview';
   hasData?: boolean;
   onQuickStart?: () => void;
@@ -33,7 +35,7 @@ interface Props {
 }
 
 const GraphCanvas: React.FC<Props> = ({ 
-  viewMode, hasData, onQuickStart, editorRef, overlayRef, threeRef, menu, menuRef, 
+  loading, viewMode, hasData, onQuickStart, editorRef, overlayRef, threeRef, menu, menuRef, 
   onExpand, onCommonNeighbor, onFindPath, onNodeStyle, onViewProperty, onInvertSelection,
   selectionStatus
 }) => {
@@ -41,7 +43,12 @@ const GraphCanvas: React.FC<Props> = ({
   const canvasRef = useRef<HTMLDivElement>(null);
   return (
     <div ref={canvasRef} className={styles.canvas}>
-      {!hasData && (
+      {loading && (
+        <div className={styles.emptyPlaceholder} style={{ zIndex: 101 }}>
+          <Spin size="large" />
+        </div>
+      )}
+      {!loading && !hasData && (
         <div className={styles.emptyPlaceholder}>
           <img src={emptyImg} alt="empty" />
           <div className={styles.emptyText}>

@@ -118,6 +118,10 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
                           </span>
                         </div>
                         <div className={styles.contentFooter}>
+                          <span className={styles.footerText}>
+                            <span className={styles.statusDot} />
+                            Status: <span style={{ color: '#262626', fontWeight: 500, marginLeft: 4 }}>Active</span>
+                          </span>
                           <div className={styles.actionWrapper}>
                             <Button type="primary" className={styles.action}>
                               {intl.get('common.enter')}

@@ -80,12 +80,12 @@
       overflow: hidden;
 
       &:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+        transform: translateY(-4px);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
         border-color: @blue;
 
         .cover {
-          transform: scale(1.08);
+          transform: scale(1.05);
 
           .coverIcon {
             transform: scale(1.1) rotate(0deg);
@@ -199,11 +199,26 @@
           padding-top: 20px;
           border-top: 1px solid #f0f0f0;
           display: flex;
-          justify-content: flex-end;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .footerText {
+          color: #8c8c8c;
+          font-size: 13px;
+          display: flex;
+          align-items: center;
+        }
+
+        .statusDot {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background-color: #52c41a;
+          margin-right: 6px;
         }
 
         .actionWrapper {
-          width: 100%;
           display: flex;
           justify-content: flex-end;
 
