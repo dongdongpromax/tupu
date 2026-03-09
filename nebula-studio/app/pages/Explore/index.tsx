@@ -5,7 +5,7 @@
 // - 右键菜单与详情展示、仅显示/隐藏选中、下载图片等通用操作
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Form, App, Drawer, Modal, Radio, InputNumber } from 'antd';
+import { Form, App, Drawer, Modal, Radio, InputNumber, Slider, Divider } from 'antd';
 import { useParams, useHistory } from 'react-router-dom';
 import { useI18n } from '@vesoft-inc/i18n';
 import { useStore } from '@app/stores';
@@ -108,6 +108,13 @@ const ExplorePage: React.FC = () => {
   const initialLoadRef = useRef(false);
   const [pathListModalVisible, setPathListModalVisible] = useState(false);
   const [pathListData, setPathListData] = useState<any>(null);
+  const [nodeStyleVisible, setNodeStyleVisible] = useState(false);
+  const [currentNodeStyle, setCurrentNodeStyle] = useState<{
+    uuid: string;
+    fill: string;
+    strokeColor: string;
+    width: number;
+  } | null>(null);
 
   const handleShowPath = useCallback(
     (pathData: any) => {
@@ -201,7 +208,6 @@ const ExplorePage: React.FC = () => {
   }, [hoverType]);
 
   const { message } = App.useApp();
-  const { modal } = App.useApp();
 
   // 空数据占位：无数据时注入一个中型示例图，包含孤立点、聚合点、共享边及层次结构等多种拓扑情况
   const loadFakeGraph = useCallback(async () => {
@@ -813,53 +819,20 @@ const ExplorePage: React.FC = () => {
           onNodeStyle={() => {
             const t = menu.target;
             if (t?.type !== 'node') return;
-            const instance = modal.info({
-              title: intl.get('common.nodeStyle') || 'Node Style',
-              icon: null,
-              maskClosable: true,
-              content: (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, padding: '10px 0' }}>
-                  {COLOR_LIST.map((c, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        width: 36,
-                        height: 36,
-                        backgroundColor: c.fill,
-                        border: `3px solid ${c.strokeColor}`,
-                        borderRadius: '50%',
-                        cursor: 'pointer',
-                        transition: 'transform 0.2s',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.1)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-                      onClick={async () => {
-                        const editor = sketchModel.editor;
-                        if (!editor) return;
-                        const data = editor.schema.getData();
-                        const targetId = t.data.uuid || t.data.id;
-                        const nodes = (data.nodes || []).map((n: any) => {
-                          if (n.uuid === targetId) {
-                            return { ...n, fill: c.fill, strokeColor: c.strokeColor };
-                          }
-                          return n;
-                        });
-                        const lines = (data.lines || []).map((l: any) => ({
-                          ...l,
-                          from: l.from?.uuid || l.from?.id || l.from,
-                          to: l.to?.uuid || l.to?.id || l.to,
-                        }));
-                        await editor.schema.setData({ nodes, lines });
-                        setDataVersion((v) => v + 1);
-                        instance.destroy();
-                      }}
-                    />
-                  ))}
-                </div>
-              ),
-              footer: null,
-              closable: true,
-            });
+            const editor = sketchModel.editor;
+            if (!editor) return;
+            const data = editor.schema.getData();
+            const targetId = t.data.uuid || t.data.id;
+            const node = (data.nodes || []).find((n: any) => n.uuid === targetId);
+            if (node) {
+              setCurrentNodeStyle({
+                uuid: node.uuid,
+                fill: (node.fill as string) || COLOR_LIST[0].fill,
+                strokeColor: (node.strokeColor as string) || COLOR_LIST[0].strokeColor,
+                width: (node.width as number) || NODE_RADIUS * 2,
+              });
+              setNodeStyleVisible(true);
+            }
             setMenu({ visible: false, x: 0, y: 0 });
           }}
           onViewProperty={() => {
@@ -991,6 +964,91 @@ const ExplorePage: React.FC = () => {
           )}
         </div>
       </Drawer>
+      <Modal
+        title={intl.get('common.nodeStyle') || '节点样式'}
+        open={nodeStyleVisible}
+        onCancel={() => setNodeStyleVisible(false)}
+        footer={null}
+        width={360}
+      >
+        {currentNodeStyle && (
+          <div style={{ padding: '8px 0' }}>
+            <div className={styles.blockTitle} style={{ marginBottom: 12 }}>
+              颜色
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
+              {COLOR_LIST.map((c, i) => (
+                <div
+                  key={i}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    backgroundColor: c.fill,
+                    border: `2px solid ${c.strokeColor}`,
+                    borderRadius: '50%',
+                    cursor: 'pointer',
+                    transform: currentNodeStyle.fill === c.fill ? 'scale(1.1)' : 'scale(1)',
+                    boxShadow: currentNodeStyle.fill === c.fill ? `0 0 0 2px ${c.strokeColor}` : 'none',
+                    transition: 'all 0.2s',
+                  }}
+                  onClick={async () => {
+                    const editor = sketchModel.editor;
+                    if (!editor) return;
+                    const data = editor.schema.getData();
+                    const nodes = (data.nodes || []).map((n: any) => {
+                      if (n.uuid === currentNodeStyle.uuid) {
+                        return { ...n, fill: c.fill, strokeColor: c.strokeColor };
+                      }
+                      return n;
+                    });
+                    const lines = (data.lines || []).map((l: any) => ({
+                      ...l,
+                      from: l.from?.uuid || l.from?.id || l.from,
+                      to: l.to?.uuid || l.to?.id || l.to,
+                    }));
+                    await editor.schema.setData({ nodes, lines });
+                    setCurrentNodeStyle((prev) =>
+                      prev ? { ...prev, fill: c.fill, strokeColor: c.strokeColor } : null,
+                    );
+                    setDataVersion((v) => v + 1);
+                  }}
+                />
+              ))}
+            </div>
+
+            <Divider style={{ margin: '12px 0 24px' }} />
+
+            <div className={styles.blockTitle} style={{ marginBottom: 4 }}>
+              大小 ({Math.round(currentNodeStyle.width / 2)})
+            </div>
+            <Slider
+              min={10}
+              max={100}
+              value={currentNodeStyle.width / 2}
+              onChange={async (val) => {
+                const editor = sketchModel.editor;
+                if (!editor) return;
+                const newWidth = val * 2;
+                const data = editor.schema.getData();
+                const nodes = (data.nodes || []).map((n: any) => {
+                  if (n.uuid === currentNodeStyle.uuid) {
+                    return { ...n, width: newWidth, height: newWidth };
+                  }
+                  return n;
+                });
+                const lines = (data.lines || []).map((l: any) => ({
+                  ...l,
+                  from: l.from?.uuid || l.from?.id || l.from,
+                  to: l.to?.uuid || l.to?.id || l.to,
+                }));
+                await editor.schema.setData({ nodes, lines });
+                setCurrentNodeStyle((prev) => (prev ? { ...prev, width: newWidth } : null));
+                setDataVersion((v) => v + 1);
+              }}
+            />
+          </div>
+        )}
+      </Modal>
       <PathListModal
         visible={pathListModalVisible}
         data={pathListData}

@@ -1,18 +1,41 @@
 // NodeExpandPanel：节点扩展面板
 // 职责：基于当前选中节点执行邻接扩展或规则扩展
 import React, { useState, useEffect } from 'react';
-import { Form, Select, Checkbox, Radio, Spin } from 'antd';
-import { getEdgeTypesComparison } from '../utils/service';
+import { Form, Select, Checkbox, Radio, InputNumber, Switch, Button, Collapse } from 'antd';
+import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { getEdgeTypesComparison, getVerticesFromGraph } from '../utils/service';
 import styles from '../index.module.less';
+
+const { Panel } = Collapse;
 
 const NodeExpandPanel: React.FC<{
   form: any;
   graphName?: string;
 }> = ({ form, graphName }) => {
-  const [edgeOptions, setEdgeOptions] = useState<{ label: string; value: string }[]>([
-    { label: '全选', value: '__ALL__' },
-  ]);
+  const [expandModel, setExpandModel] = useState<string>('collision');
+  const [pathRules, setPathRules] = useState<any[]>([]);
+  const [edgeOptions, setEdgeOptions] = useState<{ label: string; value: string }[]>([]);
+  const [vidOptions, setVidOptions] = useState<{ label: string; value: string }[]>([]);
   const [loading, setLoading] = useState(false);
+  const [vidLoading, setVidLoading] = useState(false);
+
+  useEffect(() => {
+    // 设置默认值
+    form.setFieldsValue({
+      expand: {
+        model: 'collision',
+        maxDisplay: 100,
+        maxCompute: 1000,
+        depth: 1,
+        probability: 80,
+        maxVisit: 1000,
+        filterRatio: 0.5,
+        direction: 'all',
+        maxAdjacency: 100,
+        discard: false,
+      },
+    });
+  }, []);
 
   useEffect(() => {
     const fetchEdgeTypes = async () => {
@@ -25,7 +48,7 @@ const NodeExpandPanel: React.FC<{
             label: item.localName || item.remoteName,
             value: item.remoteName,
           }));
-          setEdgeOptions([{ label: '全选', value: '__ALL__' }, ...options]);
+          setEdgeOptions(options);
         }
       } catch (error) {
         console.error('Fetch edge types failed', error);
@@ -36,60 +59,194 @@ const NodeExpandPanel: React.FC<{
     fetchEdgeTypes();
   }, [graphName]);
 
+  useEffect(() => {
+    const fetchVids = async () => {
+      if (!graphName) return;
+      setVidLoading(true);
+      try {
+        const res = await getVerticesFromGraph({
+          graphName,
+          limit: 1000,
+          searchStatus: 0,
+        });
+        if (res.code === 200 && res.data?.data?.vertices) {
+          const options = res.data.data.vertices.map((v: any) => ({
+            label: v.vid,
+            value: v.vid,
+          }));
+          setVidOptions(options);
+        }
+      } catch (error) {
+        console.error('Fetch vids failed', error);
+      } finally {
+        setVidLoading(false);
+      }
+    };
+    fetchVids();
+  }, [graphName]);
+
+  const handleAddPathRule = () => {
+    const newRule = {
+      id: Date.now(),
+      direction: 'all',
+      edges: [],
+      maxAdjacency: 100,
+    };
+    setPathRules([...pathRules, newRule]);
+  };
+
+  const handleRemovePathRule = (id: number) => {
+    setPathRules(pathRules.filter((rule) => rule.id !== id));
+  };
+
   return (
     <Form form={form} layout="vertical" className={styles.searchTabs}>
       <div className={styles.panelSection}>
-        <div className={styles.panelGrid}>
-          <Form.Item name={['expand', 'vids']} label="所选节点">
-            <Select mode="tags" placeholder="请输入 VID，回车生成标签" style={{ width: '100%' }} />
-          </Form.Item>
-        </div>
-        <div className={styles.sectionDivider} />
-        <div className={styles.blockTitle}>边类型</div>
-        <Spin spinning={loading}>
-          <Form.Item name={['expand', 'edges']} style={{ marginBottom: 0 }}>
-            <Checkbox.Group
-              options={edgeOptions}
-              onChange={(vals) => {
-                const v = vals as string[];
-                if (v.includes('__ALL__')) {
-                  form.setFieldsValue({
-                    expand: { edges: edgeOptions.filter((i) => i.value !== '__ALL__').map((i) => i.value) },
-                  });
-                }
-              }}
-              style={{ width: '100%' }}
-            />
-          </Form.Item>
-        </Spin>
-        <div className={styles.sectionDivider} />
-        <div className={styles.blockTitle}>方向</div>
-        <Form.Item name={['expand', 'direction']} rules={[{ required: true }]}>
-          <Radio.Group className={styles.radioRow}>
-            <Radio value="all">全部</Radio>
-            <Radio value="out">正向</Radio>
-            <Radio value="in">反向</Radio>
+        <Form.Item name={['expand', 'model']} label="请选择关系拓展模型">
+          <Radio.Group
+            onChange={(e) => setExpandModel(e.target.value)}
+            className={styles.radioRow}
+            style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}
+          >
+            <Radio value="collision">关系碰撞分析模型</Radio>
+            <Radio value="expansion">关系扩线分析模型</Radio>
+            <Radio value="recommendation">基于亲密度的点推荐</Radio>
           </Radio.Group>
         </Form.Item>
       </div>
 
       <div className={styles.panelSection}>
-        <div className={styles.blockTitle}>样式与步数</div>
         <div className={styles.panelGrid}>
-          <Form.Item name={['expand', 'nodeStyle']} label="点的样式">
-            <Radio.Group className={styles.radioRow}>
-              <Radio value="byTag">按标签类型分类</Radio>
-              <Radio value="custom">自定义样式</Radio>
-            </Radio.Group>
+          <Form.Item name={['expand', 'vids']} label="选择节点" style={{ gridColumn: '1 / -1' }}>
+            <Select
+              mode="tags"
+              placeholder="请输入或选择 VID"
+              style={{ width: '100%' }}
+              options={vidOptions}
+              loading={vidLoading}
+              showSearch
+              filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
+            />
           </Form.Item>
-          <Form.Item name={['expand', 'stepMode']} label="步数">
-            <Radio.Group className={styles.radioRow}>
-              <Radio value="single">单步</Radio>
-              <Radio value="custom">自定义</Radio>
-            </Radio.Group>
-          </Form.Item>
+
+          {expandModel === 'collision' && (
+            <>
+              <Form.Item name={['expand', 'maxDisplay']} label="最大展示数">
+                <InputNumber style={{ width: '100%' }} min={1} />
+              </Form.Item>
+              <Form.Item name={['expand', 'maxCompute']} label="最大计算数">
+                <InputNumber style={{ width: '100%' }} min={1} />
+              </Form.Item>
+              <Form.Item name={['expand', 'depth']} label="分析深度">
+                <Select>
+                  {Array.from({ length: 10 }).map((_, i) => (
+                    <Select.Option key={i + 1} value={i + 1}>
+                      {i + 1}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Form.Item>
+            </>
+          )}
+
+          {expandModel === 'expansion' && (
+            <>
+              <Form.Item name={['expand', 'probability']} label="扩线概率(%)">
+                <InputNumber style={{ width: '100%' }} min={0} max={100} />
+              </Form.Item>
+              <Form.Item name={['expand', 'maxVisit']} label="最大访问的顶点数">
+                <InputNumber style={{ width: '100%' }} min={1} />
+              </Form.Item>
+              <Form.Item name={['expand', 'filterRatio']} label="过滤比值">
+                <InputNumber style={{ width: '100%' }} min={0} max={1} step={0.01} precision={2} />
+              </Form.Item>
+              <Form.Item name={['expand', 'depth']} label="分析深度">
+                <Select>
+                  {Array.from({ length: 10 }).map((_, i) => (
+                    <Select.Option key={i + 1} value={i + 1}>
+                      {i + 1}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </Form.Item>
+            </>
+          )}
+
+          {expandModel === 'recommendation' && (
+            <>
+              <Form.Item name={['expand', 'direction']} label="方向">
+                <Select>
+                  <Select.Option value="all">全部</Select.Option>
+                  <Select.Option value="out">正向</Select.Option>
+                  <Select.Option value="in">反向</Select.Option>
+                </Select>
+              </Form.Item>
+              <Form.Item name={['expand', 'edgeType']} label="边类型">
+                <Select loading={loading} options={edgeOptions} placeholder="请选择边类型" />
+              </Form.Item>
+              <Form.Item name={['expand', 'maxAdjacency']} label="最大邻接边树木">
+                <InputNumber style={{ width: '100%' }} min={1} />
+              </Form.Item>
+              <Form.Item name={['expand', 'discard']} label="顶点舍弃规则" valuePropName="checked">
+                <Switch />
+              </Form.Item>
+              <Form.Item name={['expand', 'maxDisplay']} label="最大展示数">
+                <InputNumber style={{ width: '100%' }} min={1} />
+              </Form.Item>
+              <Form.Item name={['expand', 'maxCompute']} label="最大计算数">
+                <InputNumber style={{ width: '100%' }} min={1} />
+              </Form.Item>
+              <Form.Item name={['expand', 'filterRatio']} label="过滤比值">
+                <InputNumber style={{ width: '100%' }} min={0} max={1} step={0.01} precision={2} />
+              </Form.Item>
+            </>
+          )}
         </div>
       </div>
+
+      {expandModel !== 'recommendation' && (
+        <div className={styles.panelSection}>
+          <div className={styles.sectionTitle} style={{ justifyContent: 'space-between' }}>
+            <span>路径规则</span>
+            <Button type="link" icon={<PlusOutlined />} onClick={handleAddPathRule}>
+              新增
+            </Button>
+          </div>
+
+          <Collapse ghost>
+            {pathRules.map((rule, index) => (
+              <Panel
+                header={`规则 ${index + 1}`}
+                key={rule.id}
+                extra={
+                  <DeleteOutlined
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemovePathRule(rule.id);
+                    }}
+                  />
+                }
+              >
+                <div className={styles.panelGrid}>
+                  <Form.Item label="方向">
+                    <Select defaultValue="all">
+                      <Select.Option value="all">全部</Select.Option>
+                      <Select.Option value="out">正向</Select.Option>
+                      <Select.Option value="in">反向</Select.Option>
+                    </Select>
+                  </Form.Item>
+                  <Form.Item label="最大邻接边数据">
+                    <InputNumber style={{ width: '100%' }} defaultValue={100} />
+                  </Form.Item>
+                  <Form.Item label="边类型" style={{ gridColumn: '1 / -1' }}>
+                    <Checkbox.Group options={edgeOptions} />
+                  </Form.Item>
+                </div>
+              </Panel>
+            ))}
+          </Collapse>
+        </div>
+      )}
     </Form>
   );
 };
