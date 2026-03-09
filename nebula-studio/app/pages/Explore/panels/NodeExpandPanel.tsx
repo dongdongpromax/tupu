@@ -1,7 +1,7 @@
 // NodeExpandPanel：节点扩展面板
 // 职责：基于当前选中节点执行邻接扩展或规则扩展
 import React, { useState, useEffect } from 'react';
-import { Form, Select, Checkbox, Radio, InputNumber, Switch, Button, Collapse } from 'antd';
+import { Form, Select, Checkbox, InputNumber, Switch, Button, Collapse } from 'antd';
 import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import { getEdgeTypesComparison, getVerticesFromGraph } from '../utils/service';
 import styles from '../index.module.less';
@@ -103,15 +103,11 @@ const NodeExpandPanel: React.FC<{
     <Form form={form} layout="vertical" className={styles.searchTabs}>
       <div className={styles.panelSection}>
         <Form.Item name={['expand', 'model']} label="请选择关系拓展模型">
-          <Radio.Group
-            onChange={(e) => setExpandModel(e.target.value)}
-            className={styles.radioRow}
-            style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}
-          >
-            <Radio value="collision">关系碰撞分析模型</Radio>
-            <Radio value="expansion">关系扩线分析模型</Radio>
-            <Radio value="recommendation">基于亲密度的点推荐</Radio>
-          </Radio.Group>
+          <Select onChange={(value) => setExpandModel(value)} style={{ width: '100%' }}>
+            <Select.Option value="collision">关系碰撞分析模型</Select.Option>
+            <Select.Option value="expansion">关系扩线分析模型</Select.Option>
+            <Select.Option value="recommendation">基于亲密度的点推荐</Select.Option>
+          </Select>
         </Form.Item>
       </div>
 
