@@ -90,11 +90,13 @@ export class SchemaStore {
 
   // switch space
   updateSpaceInfo = async (space: string) => {
-    await this.switchSpace(space);
-    await this.getSchemaInfo();
-    const consoleStore = this.rootStore.console;
-    if (!consoleStore.currentSpace) {
-      consoleStore.updateCurrentSpace(space);
+    const ok = await this.switchSpace(space);
+    if (ok) {
+      await this.getSchemaInfo();
+      const consoleStore = this.rootStore.console;
+      if (!consoleStore.currentSpace) {
+        consoleStore.updateCurrentSpace(space);
+      }
     }
   };
 
@@ -107,6 +109,17 @@ export class SchemaStore {
   switchSpace = async (space: string) => {
     this.update({ currentSpace: space, ...initialSchemaData });
     localStorage.setItem('currentSpace', space);
+    const { code } = await service.execNGQL(
+      {
+        gql: `USE ${handleKeyword(space)}`,
+      },
+      {
+        noTip: true,
+      },
+    );
+    if (code !== 0) {
+      return false;
+    }
     const ok = await this.updateVidType(space);
     return ok;
   };

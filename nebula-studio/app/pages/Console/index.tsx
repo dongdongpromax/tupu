@@ -8,7 +8,8 @@ import { useStore } from '@app/stores';
 import Icon from '@app/components/Icon';
 import MonacoEditor from '@app/components/MonacoEditor';
 import { useI18n } from '@vesoft-inc/i18n';
-import { safeParse } from '@app/utils/function';
+import { handleKeyword, safeParse } from '@app/utils/function';
+import service from '@app/config/service';
 import { SchemaItemOverview } from '@app/stores/console';
 import LLMBot from '../LLMBot';
 import OutputBox from './OutputBox';
@@ -228,7 +229,10 @@ const Console = (props: IProps) => {
       if (!space) {
         return;
       }
-
+      const { code } = await service.execNGQL({ gql: `USE ${handleKeyword(space)}` }, { noTip: true });
+      if (code !== 0) {
+        return;
+      }
       const data = await schema.getSchemaTree(space);
       data && setSchemaTree(data);
     } finally {
