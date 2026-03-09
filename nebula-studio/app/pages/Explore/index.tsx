@@ -224,8 +224,8 @@ const ExplorePage: React.FC = () => {
         y: 120 + Math.floor(i / 5) * 150 + Math.random() * 50,
         width: NODE_RADIUS * 2,
         height: NODE_RADIUS * 2,
-        fill: COLOR_LIST[i % COLOR_LIST.length].fill,
-        strokeColor: COLOR_LIST[i % COLOR_LIST.length].strokeColor,
+        fill: COLOR_LIST[0].fill,
+        strokeColor: COLOR_LIST[0].strokeColor,
         properties: [],
         invalid: false,
       };
@@ -324,8 +324,8 @@ const ExplorePage: React.FC = () => {
             y: 100 + Math.floor(i / 10) * 150 + Math.random() * 50,
             width: NODE_RADIUS * 2,
             height: NODE_RADIUS * 2,
-            fill: COLOR_LIST[i % COLOR_LIST.length].fill,
-            strokeColor: COLOR_LIST[i % COLOR_LIST.length].strokeColor,
+            fill: COLOR_LIST[0].fill,
+            strokeColor: COLOR_LIST[0].strokeColor,
             properties: v.properties,
             invalid: false,
           }));
@@ -402,8 +402,8 @@ const ExplorePage: React.FC = () => {
               y: 120 + Math.floor(i / 6) * 140,
               width: NODE_RADIUS * 2,
               height: NODE_RADIUS * 2,
-              fill: COLOR_LIST[i % COLOR_LIST.length].fill,
-              strokeColor: COLOR_LIST[i % COLOR_LIST.length].strokeColor,
+              fill: COLOR_LIST[0].fill,
+              strokeColor: COLOR_LIST[0].strokeColor,
               properties: [],
               invalid: false,
             };
@@ -479,8 +479,8 @@ const ExplorePage: React.FC = () => {
                   y: 100 + Math.floor(i / 10) * 150 + Math.random() * 50,
                   width: NODE_RADIUS * 2,
                   height: NODE_RADIUS * 2,
-                  fill: COLOR_LIST[i % COLOR_LIST.length].fill,
-                  strokeColor: COLOR_LIST[i % COLOR_LIST.length].strokeColor,
+                  fill: COLOR_LIST[0].fill,
+                  strokeColor: COLOR_LIST[0].strokeColor,
                   properties: v.properties,
                   invalid: false,
                 }));

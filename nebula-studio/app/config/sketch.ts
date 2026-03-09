@@ -2,14 +2,14 @@ export const NODE_RADIUS = 40;
 
 export const COLOR_LIST = [
   {
-    fill: '#E6E6E6',
-    strokeColor: 'rgba(60, 60, 60, 0.5)',
-    shadow: 'rgba(90, 90, 90, 0.25)',
-  },
-  {
     fill: '#E4F1FF',
     strokeColor: 'rgba(34, 135, 227, 0.5)',
     shadow: 'rgba(0, 178, 255, 0.25)',
+  },
+  {
+    fill: '#E6E6E6',
+    strokeColor: 'rgba(60, 60, 60, 0.5)',
+    shadow: 'rgba(90, 90, 90, 0.25)',
   },
   {
     fill: '#EBE4FF',
@@ -103,7 +103,7 @@ export function makeLineSort(links) {
 export function getLinkCurvature(link) {
   let curvature = 0;
   const data = link.data;
-  if(data.from === data.to) {
+  if (data.from === data.to) {
     curvature = link.graphIndex;
   } else {
     const { graphIndex } = data;
