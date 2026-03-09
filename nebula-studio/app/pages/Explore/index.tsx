@@ -5,7 +5,7 @@
 // - 右键菜单与详情展示、仅显示/隐藏选中、下载图片等通用操作
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Form, App, Drawer } from 'antd';
+import { Form, App, Drawer, Modal, Radio, InputNumber } from 'antd';
 import { useParams, useHistory } from 'react-router-dom';
 import { useI18n } from '@vesoft-inc/i18n';
 import { useStore } from '@app/stores';
@@ -93,6 +93,9 @@ const ExplorePage: React.FC = () => {
   const [hasData, setHasData] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [layout, setLayout] = useState<string>('circle');
+  const [limitModalVisible, setLimitModalVisible] = useState<boolean>(false);
+  const [dataLimit, setDataLimit] = useState<number>(1000);
+  const [isCustomLimit, setIsCustomLimit] = useState<boolean>(false);
   const sketchViewRef = useRef<SketchViewHandle>(null);
   const threeViewRef = useRef<ThreeViewHandle>(null);
   const [hoverType, setHoverType] = useState<OperationType | null>(null);
@@ -293,12 +296,12 @@ const ExplorePage: React.FC = () => {
   }, [sketchModel.editor]);
 
   const fetchGraphData = useCallback(
-    async (graphName: string) => {
+    async (graphName: string, limit = 1000) => {
       setLoading(true);
       try {
         const res = await getVerticesFromGraph({
           graphName,
-          limit: 1000,
+          limit,
           searchStatus: 0,
         });
 
@@ -310,7 +313,7 @@ const ExplorePage: React.FC = () => {
           const nodes = vertices.map((v: any, i: number) => ({
             uuid: v.vid,
             type: ISchemaEnum.Tag,
-            name: v.vid,
+            name: v.properties?.name || v.vid,
             x: 100 + (i % 10) * 150 + Math.random() * 50,
             y: 100 + Math.floor(i / 10) * 150 + Math.random() * 50,
             width: NODE_RADIUS * 2,
@@ -352,14 +355,14 @@ const ExplorePage: React.FC = () => {
   );
 
   useEffect(() => {
-    const loadData = async () => {
+    const checkInit = async () => {
       if (selectedSpace && selectedSpace !== 'demo' && sketchModel.editor && !initialLoadRef.current) {
         initialLoadRef.current = true;
-        await fetchGraphData(selectedSpace);
+        setLimitModalVisible(true);
       }
     };
-    loadData();
-  }, [selectedSpace, sketchModel.editor, fetchGraphData]);
+    checkInit();
+  }, [selectedSpace, sketchModel.editor]);
 
   useEffect(() => {
     const editor = sketchModel.editor;
@@ -994,6 +997,56 @@ const ExplorePage: React.FC = () => {
         onCancel={() => setPathListModalVisible(false)}
         onShowPath={handleShowPath}
       />
+      <Modal
+        title="选择显示数据量"
+        open={limitModalVisible}
+        onOk={() => {
+          setLimitModalVisible(false);
+          fetchGraphData(selectedSpace, dataLimit);
+        }}
+        onCancel={() => setLimitModalVisible(false)}
+        okText="确定"
+        cancelText="取消"
+        width={480}
+      >
+        <div className={styles.limitModalDesc}>请选择需要加载的数据量，数据量越大加载时间越长。</div>
+        <Radio.Group
+          onChange={(e) => {
+            if (e.target.value === 'custom') {
+              setIsCustomLimit(true);
+              // Do not reset dataLimit immediately when selecting custom
+            } else {
+              setIsCustomLimit(false);
+              setDataLimit(e.target.value);
+            }
+          }}
+          value={isCustomLimit ? 'custom' : dataLimit}
+          className={styles.limitRadioGroup}
+        >
+          <Radio.Button value={100}>100条</Radio.Button>
+          <Radio.Button value={500}>500条</Radio.Button>
+          <Radio.Button value={1000}>1000条</Radio.Button>
+          <Radio.Button value={5000}>5000条</Radio.Button>
+          <Radio.Button value={100000}>10万条</Radio.Button>
+          <Radio.Button value={200000}>20万条</Radio.Button>
+          <Radio.Button value={500000}>50万条</Radio.Button>
+          <Radio.Button value="custom">自定义</Radio.Button>
+        </Radio.Group>
+        {isCustomLimit && (
+          <div className={styles.customInputWrapper}>
+            <span>自定义数量:</span>
+            <InputNumber
+              value={dataLimit === 1000 && isCustomLimit ? undefined : dataLimit}
+              onChange={(val) => {
+                if (val) setDataLimit(val as number);
+              }}
+              style={{ width: '100%', flex: 1 }}
+              placeholder="请输入数量"
+              min={1}
+            />
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };
