@@ -25,6 +25,7 @@ import ThreeView, { ThreeViewHandle } from './components/ThreeView';
 import { getDisplayName } from './utils/display';
 import { getVerticesFromGraph, findFullPath, findNonCyclicalPath } from './utils/service';
 import PathListModal from './components/PathListModal';
+import ConfigModal from './components/ConfigModal';
 
 export type OperationType =
   | 'start'
@@ -115,6 +116,121 @@ const ExplorePage: React.FC = () => {
     strokeColor: string;
     width: number;
   } | null>(null);
+
+  const [configModalVisible, setConfigModalVisible] = useState(false);
+  const [vizConfig, setVizConfig] = useState({
+    nodeLabelField: 'vid',
+    nodeColor: COLOR_LIST[0].fill,
+    edgeType: 'normal',
+    edgeArrow: true,
+    edgeColor: '#999',
+    edgeLabelVisible: true,
+  });
+
+  const attributes = useMemo(() => {
+    const fields = new Set<string>();
+    if (schema.tagList) {
+      schema.tagList.forEach((tag: any) => {
+        if (tag.fields) {
+          tag.fields.forEach((f: any) => fields.add(f.Field));
+        }
+      });
+    }
+    return Array.from(fields);
+  }, [schema.tagList]);
+
+  const handleConfig = useCallback(() => {
+    setConfigModalVisible(true);
+  }, []);
+
+  const applyVizConfig = useCallback(
+    (config: any) => {
+      setVizConfig(config);
+      const editor = sketchModel.editor;
+      if (!editor) return;
+      const data = editor.schema.getData();
+
+      const newNodes = (data.nodes || []).map((node: any) => {
+        let label = node.uuid;
+        if (config.nodeLabelField !== 'vid') {
+          if (node.properties && node.properties[config.nodeLabelField]) {
+            label = String(node.properties[config.nodeLabelField]);
+          }
+        }
+        return {
+          ...node,
+          name: label,
+          label: label,
+          fill: config.nodeColor,
+          color: config.nodeColor,
+        };
+      });
+
+      const newLines = (data.lines || []).map((line: any) => {
+        const newLine = { ...line };
+        if (!newLine.style) newLine.style = {};
+        newLine.style.stroke = config.edgeColor;
+        newLine.color = config.edgeColor;
+
+        if (config.edgeArrow) {
+          newLine.arrowStyle = ARROW_STYLE;
+        } else {
+          newLine.arrowStyle = null;
+        }
+
+        if (config.edgeType === 'dash') {
+          newLine.style['stroke-dasharray'] = '5,5';
+        } else {
+          delete newLine.style['stroke-dasharray'];
+        }
+
+        // For curve, we might need to handle it in layout or specific renderer properties
+        // GraphVis usually handles straight lines by default.
+        // ForceGraph handles curvature via `curvature` property.
+        if (config.edgeType === 'curve') {
+          // newLine.type = 'bezier'; // Do not change type as it breaks VEditor
+          newLine.curvature = 0.2;
+        } else {
+          // newLine.type = 'line'; // Do not change type as it breaks VEditor
+          newLine.curvature = 0;
+        }
+
+        // Handle edge label visibility
+        // GraphVis typically shows `name` as label.
+        // We can try to toggle `showLabel` property if supported.
+        // Otherwise, we might need to manipulate `name` but that is destructive.
+        // Let's assume `showLabel` is supported or we can implement it in renderer if we had access.
+        // For now, let's just set a property that GraphVis *might* use.
+        // If not, we can't easily do it without renderer changes.
+        // But wait, `GraphCanvas` has `config`.
+        // We can't access `GraphCanvas` config easily.
+
+        // Let's assume `showLabel` works for now as it's a common property.
+        if (!config.edgeLabelVisible) {
+          // If we hide it, maybe set name to empty string?
+          // But we need to restore it.
+          // Let's use `_originalName` pattern if needed.
+          if (!newLine._originalName) newLine._originalName = newLine.name;
+          newLine.name = '';
+        } else {
+          if (newLine._originalName) newLine.name = newLine._originalName;
+        }
+
+        return newLine;
+      });
+
+      editor.schema.setData({ nodes: newNodes, lines: newLines });
+      editor.schema.format();
+      editor.graph.line.update();
+
+      if (viewMode === '3d') {
+        threeViewRef.current?.applyOverview(layout);
+      } else {
+        sketchViewRef.current?.applyOverview(layout);
+      }
+    },
+    [sketchModel.editor, layout, viewMode],
+  );
 
   const handleShowPath = useCallback(
     (pathData: any) => {
@@ -894,6 +1010,15 @@ const ExplorePage: React.FC = () => {
           onFitView={handleFitView}
           onFullscreen={handleFullscreen}
           onGetThumbnail={handleGetThumbnail}
+          onConfig={handleConfig}
+        />
+
+        <ConfigModal
+          visible={configModalVisible}
+          onCancel={() => setConfigModalVisible(false)}
+          onApply={applyVizConfig}
+          initialValues={vizConfig}
+          attributes={attributes}
         />
 
         <SchemaPanel

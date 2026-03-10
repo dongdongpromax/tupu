@@ -11,6 +11,7 @@ interface Props {
   onFitView: () => void;
   onFullscreen: () => void;
   onGetThumbnail: () => Promise<string>;
+  onConfig?: () => void;
   viewMode?: string;
   disabled?: boolean;
 }
@@ -33,6 +34,7 @@ const CanvasToolbar: React.FC<Props> = ({
   onFitView,
   onFullscreen,
   onGetThumbnail,
+  onConfig,
   viewMode,
   disabled,
 }) => {
@@ -87,7 +89,7 @@ const CanvasToolbar: React.FC<Props> = ({
           </div>
         </Popover>
       </div>
-      
+
       <Tooltip title="全屏" placement="left">
         <div
           className={styles.toolbarItem}
@@ -97,7 +99,7 @@ const CanvasToolbar: React.FC<Props> = ({
           <Icon type="icon-Thumbnail-fullscreen" />
         </div>
       </Tooltip>
-      
+
       <Tooltip title="放大图表" placement="left">
         <div
           className={styles.toolbarItem}
@@ -107,7 +109,7 @@ const CanvasToolbar: React.FC<Props> = ({
           <Icon type="icon-Thumbnail-zoomin" />
         </div>
       </Tooltip>
-      
+
       <Tooltip title="缩小图表" placement="left">
         <div
           className={styles.toolbarItem}
@@ -117,18 +119,43 @@ const CanvasToolbar: React.FC<Props> = ({
           <Icon type="icon-Thumbnail-zoomout" />
         </div>
       </Tooltip>
-      
+
+      {onConfig && (
+        <Tooltip title="可视化配置" placement="left">
+          <div
+            className={styles.toolbarItem}
+            style={disabled ? { cursor: 'not-allowed', opacity: 0.5 } : undefined}
+            onClick={disabled ? undefined : onConfig}
+          >
+            <Icon type="icon-navbar-setting" />
+          </div>
+        </Tooltip>
+      )}
+
       <Popover
         placement="left"
         title="缩略图"
         trigger={disabled ? [] : 'hover'}
         onOpenChange={handleThumbnailVisibleChange}
         content={
-          <div style={{ width: 200, height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f0f2f5' }}>
+          <div
+            style={{
+              width: 200,
+              height: 150,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#f0f2f5',
+            }}
+          >
             {loading ? (
               <Spin />
             ) : thumbnailUrl ? (
-              <img src={thumbnailUrl} alt="Thumbnail" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
+              <img
+                src={thumbnailUrl}
+                alt="Thumbnail"
+                style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+              />
             ) : (
               <span style={{ color: '#999', fontSize: 12 }}>暂无预览</span>
             )}
