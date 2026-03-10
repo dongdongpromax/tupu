@@ -972,3 +972,87 @@
     transform: translateY(0);
   }
 }
+
+.rulesCollapse {
+  :global(.ant-collapse-item) {
+    margin-bottom: 12px;
+    border: 1px solid #e7e9ee;
+    border-radius: 8px !important;
+    background: #fff;
+    overflow: hidden;
+  }
+  :global(.ant-collapse-header) {
+    background: #f8f9fa;
+    padding: 10px 12px !important;
+  }
+}
+
+.ruleHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ruleIndex {
+  font-weight: 600;
+  color: #2f3a4a;
+  font-size: 13px;
+}
+
+.ruleSummary {
+  display: flex;
+  gap: 6px;
+}
+
+.ruleTag {
+  font-size: 11px;
+  background: #eef0f4;
+  color: #6b778c;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #dfe1e6;
+}
+
+.ruleContent {
+  padding: 4px 0;
+}
+
+.ruleRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.ruleItem {
+  margin-bottom: 0 !important;
+  :global(.ant-form-item-label) {
+    padding-bottom: 4px !important;
+    label {
+      font-size: 12px;
+      color: #6b778c;
+    }
+  }
+}
+
+.ruleEdges {
+  margin-bottom: 0 !important;
+  :global(.ant-form-item-label) {
+    padding-bottom: 4px !important;
+    label {
+      font-size: 12px;
+      color: #6b778c;
+    }
+  }
+  :global(.ant-checkbox-group) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+    width: 100%;
+    background: #f8f9fa;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #e7e9ee;
+  }
+}
+

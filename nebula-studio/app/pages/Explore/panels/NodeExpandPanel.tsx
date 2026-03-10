@@ -209,33 +209,76 @@ const NodeExpandPanel: React.FC<{
             </Button>
           </div>
 
-          <Collapse ghost>
+          <Collapse ghost className={styles.rulesCollapse}>
             {pathRules.map((rule, index) => (
               <Panel
-                header={`规则 ${index + 1}`}
+                header={
+                  <div className={styles.ruleHeader}>
+                    <span className={styles.ruleIndex}>规则 {index + 1}</span>
+                    <div className={styles.ruleSummary}>
+                      {rule.direction && (
+                        <span className={styles.ruleTag}>
+                          {rule.direction === 'all' ? '全部' : rule.direction === 'out' ? '正向' : '反向'}
+                        </span>
+                      )}
+                      {rule.edges?.length > 0 && (
+                        <span className={styles.ruleTag}>{rule.edges.length} 个边类型</span>
+                      )}
+                    </div>
+                  </div>
+                }
                 key={rule.id}
                 extra={
-                  <DeleteOutlined
+                  <Button
+                    type="text"
+                    danger
+                    size="small"
+                    icon={<DeleteOutlined />}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleRemovePathRule(rule.id);
                     }}
                   />
                 }
+                className={styles.rulePanel}
               >
-                <div className={styles.panelGrid}>
-                  <Form.Item label="方向">
-                    <Select defaultValue="all">
-                      <Select.Option value="all">全部</Select.Option>
-                      <Select.Option value="out">正向</Select.Option>
-                      <Select.Option value="in">反向</Select.Option>
-                    </Select>
-                  </Form.Item>
-                  <Form.Item label="最大邻接边数据">
-                    <InputNumber style={{ width: '100%' }} defaultValue={100} />
-                  </Form.Item>
-                  <Form.Item label="边类型" style={{ gridColumn: '1 / -1' }}>
-                    <Checkbox.Group options={edgeOptions} />
+                <div className={styles.ruleContent}>
+                  <div className={styles.ruleRow}>
+                    <Form.Item label="方向" className={styles.ruleItem}>
+                      <Select 
+                        defaultValue="all" 
+                        onChange={(val) => {
+                          const next = [...pathRules];
+                          next[index].direction = val;
+                          setPathRules(next);
+                        }}
+                      >
+                        <Select.Option value="all">全部</Select.Option>
+                        <Select.Option value="out">正向</Select.Option>
+                        <Select.Option value="in">反向</Select.Option>
+                      </Select>
+                    </Form.Item>
+                    <Form.Item label="最大邻接边" className={styles.ruleItem}>
+                      <InputNumber 
+                        style={{ width: '100%' }} 
+                        defaultValue={100} 
+                        onChange={(val) => {
+                          const next = [...pathRules];
+                          next[index].maxAdjacency = val;
+                          setPathRules(next);
+                        }}
+                      />
+                    </Form.Item>
+                  </div>
+                  <Form.Item label="边类型" className={styles.ruleEdges}>
+                    <Checkbox.Group 
+                      options={edgeOptions} 
+                      onChange={(val) => {
+                        const next = [...pathRules];
+                        next[index].edges = val;
+                        setPathRules(next);
+                      }}
+                    />
                   </Form.Item>
                 </div>
               </Panel>
