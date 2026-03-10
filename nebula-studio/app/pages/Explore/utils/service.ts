@@ -27,3 +27,7 @@ export const findFullPath = (graphName: string, body: any) => {
 export const findNonCyclicalPath = (graphName: string, body: any) => {
   return post(`/network/findNonCyclicalPath?graphName=${graphName}`)(body);
 };
+
+export const getSocietyInfo = (graphName: string, body: any) => {
+  return post(`/society/getInfo?graphName=${graphName}`)(body);
+};

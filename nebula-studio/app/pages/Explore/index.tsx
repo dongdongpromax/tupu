@@ -23,9 +23,10 @@ import GraphCanvas, { MenuState } from './components/GraphCanvas';
 import SketchView, { SketchViewHandle } from './components/SketchView';
 import ThreeView, { ThreeViewHandle } from './components/ThreeView';
 import { getDisplayName } from './utils/display';
-import { getVerticesFromGraph, findFullPath, findNonCyclicalPath } from './utils/service';
+import { getVerticesFromGraph, findFullPath, findNonCyclicalPath, getSocietyInfo } from './utils/service';
 import PathListModal from './components/PathListModal';
 import ConfigModal from './components/ConfigModal';
+import RecommendationModal from './components/RecommendationModal';
 
 export type OperationType =
   | 'start'
@@ -116,6 +117,10 @@ const ExplorePage: React.FC = () => {
     strokeColor: string;
     width: number;
   } | null>(null);
+
+  const [recommendationModalVisible, setRecommendationModalVisible] = useState(false);
+  const [recommendationData, setRecommendationData] = useState<any[]>([]);
+  const [recommendationSource, setRecommendationSource] = useState<string>('');
 
   const [configModalVisible, setConfigModalVisible] = useState(false);
   const [vizConfig, setVizConfig] = useState({
@@ -543,6 +548,168 @@ const ExplorePage: React.FC = () => {
           setDataVersion((v) => v + 1);
           message.success(intl.get('common.success'));
           return;
+        }
+      } else if (type === 'nodeExpand') {
+        const { expand } = values;
+        const expandModel = expand.model;
+        let societyDTO: any = {};
+
+        // 映射参数到 DTO
+        if (expandModel === 'collision') {
+          // 碰撞分析模型 type=2
+          societyDTO = {
+            type: 2,
+            radio: 1,
+            fx: 0,
+            skipSwitch: 0,
+            skipDegree: 0,
+            capacity: expand.maxCompute || 10000000,
+            limit: expand.maxDisplay || 10,
+            topDegree: '',
+            maxDegree: 10000,
+            alpha: 100,
+            top: 10,
+            leachValue: 0.6,
+            direction: '',
+            labels: [], // 这里需要根据边类型选择来填充，目前 expand.edgeType 可能是 undefined 或 array
+            properties: [],
+            source: expand.vids || [],
+            stepsList: Array.from({ length: expand.depth || 1 }).map(() => ({
+              direction: 'BOTH',
+              lineCheck: [],
+              checkAll: true,
+              isIndeterminate: true,
+              labels: [], // 需要填充
+              maxDegree: 10000,
+              top: 100,
+              radio: '1',
+              sample: 100,
+            })),
+          };
+        } else if (expandModel === 'expansion') {
+          // 扩线分析模型 type=1
+          societyDTO = {
+            type: 1,
+            radio: 1,
+            fx: 0,
+            skipSwitch: 0,
+            skipDegree: 0,
+            capacity: expand.maxVisit || 10000000,
+            limit: 10,
+            topDegree: '',
+            maxDegree: 10000,
+            alpha: expand.probability || 100,
+            top: 10,
+            leachValue: expand.filterRatio || 0.03,
+            direction: '',
+            labels: [],
+            properties: [],
+            source: expand.vids || [],
+            stepsList: Array.from({ length: expand.depth || 1 }).map(() => ({
+              direction: 'BOTH',
+              lineCheck: [],
+              checkAll: true,
+              isIndeterminate: true,
+              labels: [],
+              maxDegree: 10000,
+              top: 100,
+              radio: '1',
+              sample: 100,
+            })),
+          };
+        } else if (expandModel === 'recommendation') {
+          // 亲密度分析模型 type=3
+          societyDTO = {
+            type: 3,
+            radio: 1,
+            fx: 0,
+            skipSwitch: 0,
+            skipDegree: 0,
+            capacity: expand.maxCompute || 10000000,
+            limit: expand.maxDisplay || 10,
+            topDegree: '',
+            maxDegree: expand.maxAdjacency || 10000,
+            alpha: 100,
+            top: 10,
+            leachValue: expand.filterRatio || 0.03,
+            direction: expand.direction === 'all' ? 'BOTH' : expand.direction?.toUpperCase() || 'BOTH',
+            labels: expand.edgeType ? (Array.isArray(expand.edgeType) ? expand.edgeType : [expand.edgeType]) : [],
+            properties: [],
+            source: expand.vids || [],
+            stepsList: [
+              {
+                direction: expand.direction === 'all' ? 'BOTH' : expand.direction?.toUpperCase() || 'BOTH',
+                labels: expand.edgeType ? (Array.isArray(expand.edgeType) ? expand.edgeType : [expand.edgeType]) : [],
+                maxDegree: null,
+                sample: null,
+                top: null,
+              },
+            ],
+            propertiesValue: 'PhoneNumber', // 示例值，可能需要从 UI 获取
+          };
+        }
+
+        try {
+          const res = await getSocietyInfo(selectedSpace, {
+            ...societyDTO,
+            graphName: selectedSpace,
+          });
+
+          if (res.code === 200 && res.data?.data) {
+            const { vertices = [], edges = [] } = res.data.data;
+            const editor = sketchModel.editor;
+            if (editor) {
+              const nodes = vertices.map((v: any, i: number) => ({
+                uuid: v.vid,
+                type: ISchemaEnum.Tag,
+                name: v.vid,
+                x: 100 + (i % 10) * 150 + Math.random() * 50,
+                y: 100 + Math.floor(i / 10) * 150 + Math.random() * 50,
+                width: NODE_RADIUS * 2,
+                height: NODE_RADIUS * 2,
+                fill: COLOR_LIST[0].fill,
+                strokeColor: COLOR_LIST[0].strokeColor,
+                properties: v.properties,
+                invalid: false,
+              }));
+
+              const lines = edges.map((e: any) => ({
+                uuid: uuidv4(),
+                type: ISchemaEnum.Edge,
+                from: e.src,
+                to: e.dst,
+                name: e.type,
+                style: LINE_STYLE,
+                arrowStyle: ARROW_STYLE,
+                properties: e.properties,
+                invalid: false,
+              }));
+
+              makeLineSort(lines);
+              await editor.schema.setData({ nodes, lines });
+              editor.schema.format();
+              editor.graph.line.update();
+              editor.controller.autoFit();
+              setDataVersion((v) => v + 1);
+              setHasData(nodes.length > 0 || lines.length > 0);
+              setHoverType(null);
+
+              if (expandModel === 'recommendation') {
+                // For recommendation model, show the result in a table
+                setRecommendationData(vertices);
+                // Assuming single source for now as per typical usage, or list them
+                const sources = expand.vids || [];
+                setRecommendationSource(sources.join(', '));
+                setRecommendationModalVisible(true);
+              }
+
+              message.success(intl.get('common.success'));
+              return;
+            }
+          }
+        } catch (error) {
+          console.error('Node expand failed:', error);
+          message.error('拓展失败');
         }
       } else if (type === 'pathQuery') {
         const pathValues = values.path;
@@ -1019,6 +1186,13 @@ const ExplorePage: React.FC = () => {
           onApply={applyVizConfig}
           initialValues={vizConfig}
           attributes={attributes}
+        />
+
+        <RecommendationModal
+          visible={recommendationModalVisible}
+          onCancel={() => setRecommendationModalVisible(false)}
+          data={recommendationData}
+          sourceNode={recommendationSource}
         />
 
         <SchemaPanel
