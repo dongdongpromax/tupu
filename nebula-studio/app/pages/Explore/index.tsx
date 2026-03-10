@@ -157,83 +157,63 @@ const ExplorePage: React.FC = () => {
       if (!editor) return;
       const data = editor.schema.getData();
 
-      const newNodes = (data.nodes || []).map((node: any) => {
+      // Update nodes in place to keep the layout (x, y coordinates)
+      (data.nodes || []).forEach((node: any) => {
         let label = node.uuid;
         if (config.nodeLabelField !== 'vid') {
           if (node.properties && node.properties[config.nodeLabelField]) {
             label = String(node.properties[config.nodeLabelField]);
           }
         }
-        return {
-          ...node,
-          name: label,
-          label: label,
-          fill: config.nodeColor,
-          color: config.nodeColor,
-        };
+        node.name = label;
+        node.label = label;
+        node.fill = config.nodeColor;
+        node.color = config.nodeColor;
       });
 
-      const newLines = (data.lines || []).map((line: any) => {
-        const newLine = { ...line };
-        if (!newLine.style) newLine.style = {};
-        newLine.style.stroke = config.edgeColor;
-        newLine.color = config.edgeColor;
+      // Update lines in place
+      (data.lines || []).forEach((line: any) => {
+        if (!line.style) line.style = {};
+        line.style.stroke = config.edgeColor;
+        line.color = config.edgeColor;
 
         if (config.edgeArrow) {
-          newLine.arrowStyle = ARROW_STYLE;
+          line.arrowStyle = ARROW_STYLE;
         } else {
-          newLine.arrowStyle = null;
+          line.arrowStyle = null;
         }
 
         if (config.edgeType === 'dash') {
-          newLine.style['stroke-dasharray'] = '5,5';
+          line.style['stroke-dasharray'] = '5,5';
         } else {
-          delete newLine.style['stroke-dasharray'];
+          delete line.style['stroke-dasharray'];
         }
 
         // For curve, we might need to handle it in layout or specific renderer properties
-        // GraphVis usually handles straight lines by default.
-        // ForceGraph handles curvature via `curvature` property.
         if (config.edgeType === 'curve') {
-          // newLine.type = 'bezier'; // Do not change type as it breaks VEditor
-          newLine.curvature = 0.2;
+          line.curvature = 0.2;
         } else {
-          // newLine.type = 'line'; // Do not change type as it breaks VEditor
-          newLine.curvature = 0;
+          line.curvature = 0;
         }
 
         // Handle edge label visibility
-        // GraphVis typically shows `name` as label.
-        // We can try to toggle `showLabel` property if supported.
-        // Otherwise, we might need to manipulate `name` but that is destructive.
-        // Let's assume `showLabel` is supported or we can implement it in renderer if we had access.
-        // For now, let's just set a property that GraphVis *might* use.
-        // If not, we can't easily do it without renderer changes.
-        // But wait, `GraphCanvas` has `config`.
-        // We can't access `GraphCanvas` config easily.
-
-        // Let's assume `showLabel` works for now as it's a common property.
-        if (!config.edgeLabelVisible) {
-          // If we hide it, maybe set name to empty string?
-          // But we need to restore it.
-          // Let's use `_originalName` pattern if needed.
-          if (!newLine._originalName) newLine._originalName = newLine.name;
-          newLine.name = '';
+        if (config.edgeLabelVisible === false) {
+          line.labelVisible = false;
         } else {
-          if (newLine._originalName) newLine.name = newLine._originalName;
+          line.labelVisible = true;
         }
-
-        return newLine;
       });
 
-      editor.schema.setData({ nodes: newNodes, lines: newLines });
+      // Instead of editor.schema.setData (which resets layout/formatting),
+      // we just call format/update to refresh the view with the updated node/line properties.
       editor.schema.format();
       editor.graph.line.update();
+      editor.graph.node.update();
 
       if (viewMode === '3d') {
-        threeViewRef.current?.applyOverview(layout);
+        threeViewRef.current?.applyNormal();
       } else {
-        sketchViewRef.current?.applyOverview(layout);
+        sketchViewRef.current?.applyNormal();
       }
     },
     [sketchModel.editor, layout, viewMode],

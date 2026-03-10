@@ -152,7 +152,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
           const links = rawLines.map((l: any) => ({
             id: l.uuid,
-            label: l.name,
+            label: l.labelVisible === false ? '' : l.name,
             type: 'Edge',
             properties: {},
             source: l.from,
@@ -296,7 +296,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         }));
         const links = (d.lines || []).map((l: any) => ({
           id: l.uuid,
-          label: l.name,
+          label: l.labelVisible === false ? '' : l.name,
           type: 'Edge',
           properties: {},
           source: l.from,
@@ -347,7 +347,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           }));
           const linksG = links.map((l: any) => ({
             id: l.uuid,
-            label: l.name,
+            label: l.labelVisible === false ? '' : l.name,
             type: 'Edge',
             properties: {},
             source: l.from,
@@ -393,7 +393,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         }));
         const linksG = links.map((l: any) => ({
           id: l.uuid,
-          label: l.name,
+          label: l.labelVisible === false ? '' : l.name,
           type: 'Edge',
           properties: {},
           source: l.from,
@@ -1615,7 +1615,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             .linkLabel(() => '')
             .linkCanvasObjectMode(() => 'after')
             .linkCanvasObject((link: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
-              const label = link.label || link.type || '';
+              const label = link.label || '';
               if (!label || globalScale < 0.5) return;
 
               const fontSize = 10 / globalScale;
@@ -1698,7 +1698,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 el.innerHTML = `
                   <div style="padding:8px; background:#fff; color:#333; border-radius:4px; font-size:12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border: 1px solid #f0f0f0;">
                     <div style="font-weight:bold; margin-bottom:4px; border-bottom:1px solid #eee; padding-bottom:4px;">${
-                      link.label || link.type
+                      link.label || ''
                     }</div>
                     <div style="margin-bottom:4px; color:#999;">ID: ${link.id}</div>
                     ${propStr}
@@ -1905,7 +1905,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           }));
           const links = (d.lines || []).map((l: any) => ({
             id: l.uuid,
-            label: l.name,
+            label: l.labelVisible === false ? '' : l.name,
             type: 'Edge',
             properties: {},
             source: l.from,
@@ -2048,11 +2048,13 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           const target = l.to?.uuid || l.to?.id || l.to;
           return {
             id: l.uuid,
-            label: l.name,
+            label: l.labelVisible === false ? '' : l.name,
             type: 'Edge',
             properties: {},
             source,
             target,
+            // Keep original name for reference
+            _originalName: l.name,
           };
         });
 

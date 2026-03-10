@@ -75,6 +75,7 @@ export default {
     switchOff: '关闭',
     search: '图谱搜索',
     pleaseConfigLLMFirst: '请先配置 LLM 接口地址',
+    nodeStyle: '节点样式',
   },
   doc: {
     welcome: '欢迎使用',
