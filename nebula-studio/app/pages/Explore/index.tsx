@@ -134,15 +134,17 @@ const ExplorePage: React.FC = () => {
 
   const attributes = useMemo(() => {
     const fields = new Set<string>();
-    if (schema.tagList) {
-      schema.tagList.forEach((tag: any) => {
-        if (tag.fields) {
-          tag.fields.forEach((f: any) => fields.add(f.Field));
+    const editor = sketchModel.editor;
+    if (editor) {
+      const data = editor.schema.getData();
+      (data.nodes || []).forEach((node: any) => {
+        if (node.properties) {
+          Object.keys(node.properties).forEach((key) => fields.add(key));
         }
       });
     }
     return Array.from(fields);
-  }, [schema.tagList]);
+  }, [sketchModel.editor, dataVersion]);
 
   const handleConfig = useCallback(() => {
     setConfigModalVisible(true);
@@ -659,39 +661,72 @@ const ExplorePage: React.FC = () => {
             const { vertices = [], edges = [] } = res.data.data;
             const editor = sketchModel.editor;
             if (editor) {
-              const nodes = vertices.map((v: any, i: number) => ({
-                uuid: v.vid,
-                type: ISchemaEnum.Tag,
-                name: v.vid,
-                x: 100 + (i % 10) * 150 + Math.random() * 50,
-                y: 100 + Math.floor(i / 10) * 150 + Math.random() * 50,
-                width: NODE_RADIUS * 2,
-                height: NODE_RADIUS * 2,
-                fill: COLOR_LIST[0].fill,
-                strokeColor: COLOR_LIST[0].strokeColor,
-                properties: v.properties,
-                invalid: false,
-              }));
+              // 1. Get current data
+              const currentData = editor.schema.getData();
 
-              const lines = edges.map((e: any) => ({
-                uuid: uuidv4(),
-                type: ISchemaEnum.Edge,
-                from: e.src,
-                to: e.dst,
-                name: e.type,
-                style: LINE_STYLE,
-                arrowStyle: ARROW_STYLE,
-                properties: e.properties,
-                invalid: false,
-              }));
+              // 4. Merge data
+              // We need to merge existing nodes that were NOT in the result (to keep context)
+              // plus the nodes from result (some might be existing, some new)
 
-              makeLineSort(lines);
-              await editor.schema.setData({ nodes, lines });
+              const mergedNodes = [...currentData.nodes];
+              const mergedNodesIds = new Set(mergedNodes.map((n: any) => n.uuid));
+
+              vertices.forEach((v: any) => {
+                if (!mergedNodesIds.has(v.vid)) {
+                  mergedNodes.push({
+                    uuid: v.vid,
+                    type: ISchemaEnum.Tag,
+                    name: v.vid,
+                    x: 100 + Math.random() * 100,
+                    y: 100 + Math.random() * 100,
+                    width: NODE_RADIUS * 2,
+                    height: NODE_RADIUS * 2,
+                    // Use COLOR_LIST[1] for new nodes to distinguish
+                    fill: COLOR_LIST[1].fill,
+                    strokeColor: COLOR_LIST[1].strokeColor,
+                    properties: v.properties,
+                    invalid: false,
+                  });
+                  mergedNodesIds.add(v.vid);
+                } else {
+                  // Existing node found in result: update its color
+                  const node = mergedNodes.find((n) => n.uuid === v.vid);
+                  if (node) {
+                    node.fill = COLOR_LIST[1].fill;
+                    node.strokeColor = COLOR_LIST[1].strokeColor;
+                  }
+                }
+              });
+
+              // Same for edges
+              const mergedLines = [...currentData.lines];
+              const existingEdgeKeys = new Set(mergedLines.map((l: any) => `${l.from}-${l.to}-${l.name}`));
+
+              edges.forEach((e: any) => {
+                const key = `${e.src}-${e.dst}-${e.type}`;
+                if (!existingEdgeKeys.has(key)) {
+                  mergedLines.push({
+                    uuid: uuidv4(),
+                    type: ISchemaEnum.Edge,
+                    from: e.src,
+                    to: e.dst,
+                    name: e.type,
+                    style: LINE_STYLE,
+                    arrowStyle: ARROW_STYLE,
+                    properties: e.properties,
+                    invalid: false,
+                  });
+                  existingEdgeKeys.add(key);
+                }
+              });
+
+              makeLineSort(mergedLines);
+              await editor.schema.setData({ nodes: mergedNodes, lines: mergedLines });
               editor.schema.format();
               editor.graph.line.update();
               editor.controller.autoFit();
               setDataVersion((v) => v + 1);
-              setHasData(nodes.length > 0 || lines.length > 0);
+              setHasData(mergedNodes.length > 0 || mergedLines.length > 0);
               setHoverType(null);
 
               if (expandModel === 'recommendation') {
