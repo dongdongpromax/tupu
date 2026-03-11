@@ -326,13 +326,52 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
         applyNormal: () => {
           const inst = instRef.current;
           if (!inst) return;
+          const data = sketchModel.editor?.schema?.getData?.();
           const gd: any = inst.graphData();
-          gd.nodes.forEach((node: any) => {
-            delete node.fx;
-            delete node.fy;
-            delete node.fz;
+
+          // 更新节点数据（包括大小和颜色）
+          const nodes = (data?.nodes || []).map((n: any) => {
+            const existing = gd.nodes.find((en: any) => en.id === n.uuid);
+            return {
+              ...existing,
+              ...n,
+              id: n.uuid,
+              name: n.name,
+              color: n.fill,
+              val: n.val || 10,
+              tag: n.tag || 'node',
+              // 保留现有位置
+              x: existing?.x,
+              y: existing?.y,
+              z: existing?.z,
+              fx: existing?.fx,
+              fy: existing?.fy,
+              fz: existing?.fz,
+            };
           });
-          inst.graphData(gd);
+
+          const links = (data?.lines || []).map((l: any) => ({
+            id: l.uuid,
+            source: l.from,
+            target: l.to,
+            label: l.name,
+            type: l.type,
+            arrowStyle: l.arrowStyle,
+            curvature: l.curvature,
+          }));
+
+          inst.graphData({ nodes, links });
+
+          // 刷新视图
+          inst.nodeColor(inst.nodeColor());
+          if (quality === 'high') {
+            // High quality mode uses custom objects, need to refresh them?
+            // ForceGraph3D doesn't have a direct method to refresh node objects,
+            // but graphData update should trigger it.
+          } else {
+            inst.nodeRelSize(inst.nodeRelSize());
+          }
+          inst.linkColor(inst.linkColor());
         },
         zoomIn: () => {
           const inst = instRef.current;

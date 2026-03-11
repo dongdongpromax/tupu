@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Modal, Form, Select, Switch, ColorPicker, Row, Col } from 'antd';
+import { Modal, Form, Select, Switch, ColorPicker, Row, Col, InputNumber, Slider } from 'antd';
 
 interface ConfigModalProps {
   visible: boolean;
@@ -50,6 +50,24 @@ const ConfigModal: React.FC<ConfigModalProps> = ({ visible, onCancel, onApply, i
           <Col span={12}>
             <Form.Item label="节点颜色" name="nodeColor">
               <ColorPicker showText />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row gutter={16}>
+          <Col span={24}>
+            <Form.Item label="节点大小">
+              <Row gutter={16}>
+                <Col span={16}>
+                  <Form.Item name="nodeSize" noStyle>
+                    <Slider min={1} max={50} />
+                  </Form.Item>
+                </Col>
+                <Col span={8}>
+                  <Form.Item name="nodeSize" noStyle>
+                    <InputNumber min={1} max={50} style={{ width: '100%' }} />
+                  </Form.Item>
+                </Col>
+              </Row>
             </Form.Item>
           </Col>
         </Row>

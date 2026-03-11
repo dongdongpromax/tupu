@@ -289,20 +289,33 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
         // Reset to normal data
         const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
-        const nodes = (d.nodes || []).map((n: any) => ({
-          ...n,
-          id: n.uuid,
-          label: n.name,
-          name: n.name,
-          tag: n.tag || 'node',
-          type: 'Tag',
-          properties: { label: n.name, ...(n.properties || {}) },
-          color: n.fill,
-          fill: n.fill,
-          strokeColor: n.strokeColor,
-          fx: null, // 解锁位置
-          fy: null,
-        }));
+        // 保留现有节点位置
+        const { nodes: oldNodes } = gv.graphData();
+        const posMap = new Map();
+        oldNodes.forEach((n: any) => {
+          if (n.id) posMap.set(n.id, { x: n.x, y: n.y, fx: n.fx, fy: n.fy });
+        });
+
+        const nodes = (d.nodes || []).map((n: any) => {
+          const pos = posMap.get(n.uuid);
+          return {
+            ...n,
+            id: n.uuid,
+            label: n.name,
+            name: n.name,
+            tag: n.tag || 'node',
+            type: 'Tag',
+            properties: { label: n.name, ...(n.properties || {}) },
+            color: n.fill,
+            fill: n.fill,
+            strokeColor: n.strokeColor,
+            val: n.val || 10,
+            x: pos ? pos.x : undefined,
+            y: pos ? pos.y : undefined,
+            fx: pos ? pos.fx : undefined,
+            fy: pos ? pos.fy : undefined,
+          };
+        });
         const links = (d.lines || []).map((l: any) => ({
           id: l.uuid,
           label: l.labelVisible === false ? '' : l.name,
@@ -315,7 +328,18 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           lineDash: l.style && l.style['stroke-dasharray'],
         }));
         gv.graphData({ nodes, links });
-        gv.d3ReheatSimulation();
+
+        // 如果所有节点都有固定位置，则不进行热启动
+        const allFixed = nodes.every((n: any) => n.fx !== undefined && n.fy !== undefined);
+        if (!allFixed) {
+          gv.d3ReheatSimulation();
+        } else {
+          // 仅重绘
+          gv.nodeColor(gv.nodeColor());
+          gv.nodeVal(gv.nodeVal());
+          gv.linkColor(gv.linkColor());
+        }
+
         onSelectionChange?.();
         return;
       }
@@ -2111,6 +2135,14 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
         // 当有新数据载入时，恢复排斥力以允许初始布局计算
         const _gv = gv as any;
+
+        // 解决 willReadFrequently 警告
+        // 该属性需要在 getContext 时设置，force-graph 内部已经创建了 context，外部难以直接修改
+        // 但可以通过修改 HTMLCanvasElement.prototype.getContext 来拦截（不推荐）
+        // 或者忽略该警告，因为它只是建议，不影响功能
+        // 真正的解决方案通常是减少 getImageData 调用频率，或者使用 WebGL
+        // 在这里我们暂时不处理，或者等待库更新支持
+
         if (_gv.d3Force && _gv.d3Force('charge')) {
           if (oldNodes.length === 0 && nodesG.length > 0) {
             // 初始加载：允许扩散
