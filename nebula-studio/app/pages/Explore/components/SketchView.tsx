@@ -158,6 +158,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             source: l.from,
             target: l.to,
             arrowStyle: l.arrowStyle,
+            curvature: l.curvature,
+            lineDash: l.style && l.style['stroke-dasharray'],
           }));
 
           // Reset dagMode by default
@@ -303,6 +305,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           source: l.from,
           target: l.to,
           arrowStyle: l.arrowStyle,
+          curvature: l.curvature,
+          lineDash: l.style && l.style['stroke-dasharray'],
         }));
         gv.graphData({ nodes, links });
         gv.d3ReheatSimulation();
@@ -402,6 +406,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           source: l.from,
           target: l.to,
           arrowStyle: l.arrowStyle,
+          curvature: l.curvature,
+          lineDash: l.style && l.style['stroke-dasharray'],
         }));
         gv.graphData({ nodes: nodesG, links: linksG });
         const _gv = gv as any;
@@ -1725,6 +1731,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             .linkWidth((link: any) => (link.showSelected ? 3 : 1.5))
             .linkDirectionalArrowLength((link: any) => (link.arrowStyle ? 5 : 0))
             .linkDirectionalArrowRelPos(1)
+            .linkCurvature((link: any) => link.curvature || 0)
+            .linkLineDash((link: any) => (link.lineDash ? [5, 5] : null))
             .linkDirectionalParticles((link: any) =>
               (showParticlesRef.current && link.showSelected) || link._forceParticles ? 4 : 0,
             )
@@ -1915,6 +1923,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             source: l.from,
             target: l.to,
             arrowStyle: l.arrowStyle,
+            curvature: l.curvature,
+            lineDash: l.style && l.style['stroke-dasharray'],
           }));
           gv.graphData({ nodes, links });
 
@@ -2059,6 +2069,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             source,
             target,
             arrowStyle: l.arrowStyle,
+            curvature: l.curvature,
+            lineDash: l.style && l.style['stroke-dasharray'],
             // Keep original name for reference
             _originalName: l.name,
           };

@@ -57,6 +57,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
         label: l.name,
         type: l.type,
         arrowStyle: l.arrowStyle,
+        curvature: l.curvature,
       }));
       const Graph3D = (ForceGraph3D as any)({ controlType: 'orbit' })(el);
       Graph3D.width(rect.width).height(rect.height);
@@ -72,7 +73,8 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
           .linkWidth(1)
           .linkResolution(24)
           .linkDirectionalArrowLength((l: any) => (l.arrowStyle ? 5 : 0))
-          .linkDirectionalArrowRelPos(1);
+          .linkDirectionalArrowRelPos(1)
+          .linkCurvature((l: any) => l.curvature || 0);
 
         // In high quality mode, use custom material for nodes to make them look better (shiny)
         Graph3D.nodeThreeObject((node: any) => {
@@ -101,7 +103,9 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
         });
       } else {
         Graph3D.nodeRelSize(7).nodeResolution(8).linkWidth(0.5).linkResolution(6).nodeThreeObject(null); // Use default
-        Graph3D.linkDirectionalArrowLength((l: any) => (l.arrowStyle ? 5 : 0)).linkDirectionalArrowRelPos(1);
+        Graph3D.linkDirectionalArrowLength((l: any) => (l.arrowStyle ? 5 : 0))
+          .linkDirectionalArrowRelPos(1)
+          .linkCurvature((l: any) => l.curvature || 0);
       }
 
       Graph3D.nodeLabel((n: any) => {
@@ -288,6 +292,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
             label: l.name,
             type: l.type,
             arrowStyle: l.arrowStyle,
+            curvature: l.curvature,
           }));
           inst.graphData({ nodes, links });
 
