@@ -168,7 +168,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           try {
             if (t === 'force') {
               // 恢复仿真参数，允许力导向布局计算
-              gv.d3Force('charge').strength(-150);
+              const _gv = gv as any;
+              if (_gv.d3Force && _gv.d3Force('charge')) {
+                _gv.d3Force('charge').strength(-150);
+              }
               gv.cooldownTicks(90);
               gv.graphData({ nodes, links });
               // 强制预热仿真，确保节点位置更新
@@ -278,7 +281,10 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
       if (gv) {
         gv.dagMode(null);
         // 恢复仿真参数，允许力导向布局计算
-        gv.d3Force('charge').strength(-150);
+        const _gv = gv as any;
+        if (_gv.d3Force && _gv.d3Force('charge')) {
+          _gv.d3Force('charge').strength(-150);
+        }
         gv.cooldownTicks(90);
 
         // Reset to normal data
@@ -369,7 +375,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
           const _gv = gv as any;
           if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
-          if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+          if (_gv.d3Force && _gv.d3Force('charge')) {
+            _gv.d3Force('charge').strength(0);
+          }
           if (_gv.cooldownTicks) _gv.cooldownTicks(0);
           return;
         }
@@ -412,7 +420,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         gv.graphData({ nodes: nodesG, links: linksG });
         const _gv = gv as any;
         if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
-        if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+        if (_gv.d3Force && _gv.d3Force('charge')) {
+          _gv.d3Force('charge').strength(0);
+        }
         if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
       },
@@ -442,7 +452,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             gv.graphData({ nodes, links: newLinks });
             const _gv = gv as any;
             if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
-            if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+            if (_gv.d3Force && _gv.d3Force('charge')) {
+              _gv.d3Force('charge').strength(0);
+            }
             if (_gv.cooldownTicks) _gv.cooldownTicks(0);
             onSelectionChange?.();
             return;
@@ -472,7 +484,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
         gv.graphData({ nodes: newNodes, links: newLinks });
         const _gv = gv as any;
         if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
-        if (_gv.d3Force) _gv.d3Force('charge').strength(0);
+        if (_gv.d3Force && _gv.d3Force('charge')) {
+          _gv.d3Force('charge').strength(0);
+        }
         if (_gv.cooldownTicks) _gv.cooldownTicks(0);
         onSelectionChange?.();
       },
@@ -1873,13 +1887,20 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           // 优化力导向图参数，增加节点间距，使其更分散
           gv.d3AlphaDecay(0.04); // 减慢仿真冷却速度，让节点有更多时间扩散，默认约 0.02
           gv.d3VelocityDecay(0.4); // 恢复默认阻尼，增加运动灵活性，原值 0.6
-          gv.d3Force('charge').strength(-150); // 增加排斥力，让节点更分散，原值 -80
-          gv.d3Force('link').distance(120); // 增加边长，拉开节点距离，原值 80
-          gv.d3Force('center').strength(0.05); // 减小向心力强度，防止节点过于向中心靠拢，原值 0.1
+          if (gv.d3Force('charge')) {
+            gv.d3Force('charge').strength(-150); // 增加排斥力，让节点更分散，原值 -80
+          }
+          if (gv.d3Force('link')) {
+            gv.d3Force('link').distance(120); // 增加边长，拉开节点距离，原值 80
+          }
+          if (gv.d3Force('center')) {
+            gv.d3Force('center').strength(0.05); // 减小向心力强度，防止节点过于向中心靠拢，原值 0.1
+          }
 
           // 彻底解决点击或操作时图表抖动的问题
-          (gv as any).d3AlphaTarget(0); // 确保交互不会自动大幅提升 alpha
-          (gv as any).d3AlphaMin(0.005); // 仿真达到这个阈值即停止，默认很小
+          const _gv2 = gv as any;
+          if (_gv2.d3AlphaTarget) _gv2.d3AlphaTarget(0); // 确保交互不会自动大幅提升 alpha
+          if (_gv2.d3AlphaMin) _gv2.d3AlphaMin(0.005); // 仿真达到这个阈值即停止，默认很小
 
           // 当仿真停止时，固定所有节点的位置，防止后续交互导致位移
           (gv as any).onEngineStop(() => {
@@ -1889,7 +1910,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               node.fy = node.y;
             });
             // 彻底禁用排斥力强度，确保布局稳定后不再受力场影响
-            gv.d3Force('charge').strength(0);
+            if (gv.d3Force('charge')) {
+              gv.d3Force('charge').strength(0);
+            }
           });
 
           // 为了支持拖拽同时保持固定，需要处理拖拽事件
@@ -1901,7 +1924,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             node.fx = node.x;
             node.fy = node.y;
             // 拖拽结束后强制停止仿真，防止其余节点位移
-            (gv as any).d3AlphaTarget(0);
+            if (_gv2.d3AlphaTarget) _gv2.d3AlphaTarget(0);
           });
 
           const d = sketchModel.editor?.schema?.getData?.() || { nodes: [], lines: [] };
@@ -1930,7 +1953,9 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
           // 初始加载时强制开启一次仿真扩散
           const _gv = gv as any;
-          if (_gv.d3Force) _gv.d3Force('charge').strength(-150);
+          if (_gv.d3Force && _gv.d3Force('charge')) {
+            _gv.d3Force('charge').strength(-150);
+          }
           if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0.3);
           if (_gv.cooldownTicks) _gv.cooldownTicks(120);
         } catch (error) {
@@ -2086,16 +2111,18 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
 
         // 当有新数据载入时，恢复排斥力以允许初始布局计算
         const _gv = gv as any;
-        if (oldNodes.length === 0 && nodesG.length > 0) {
-          // 初始加载：允许扩散
-          if (_gv.d3Force) _gv.d3Force('charge').strength(-150);
-          if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0.3); // 给一点初始动力
-          if (_gv.cooldownTicks) _gv.cooldownTicks(120);
-        } else {
-          // 交互更新：保持静止
-          if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
-          if (_gv.d3Force) _gv.d3Force('charge').strength(0);
-          if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+        if (_gv.d3Force && _gv.d3Force('charge')) {
+          if (oldNodes.length === 0 && nodesG.length > 0) {
+            // 初始加载：允许扩散
+            _gv.d3Force('charge').strength(-150);
+            if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0.3); // 给一点初始动力
+            if (_gv.cooldownTicks) _gv.cooldownTicks(120);
+          } else {
+            // 交互更新：保持静止
+            if (_gv.d3AlphaTarget) _gv.d3AlphaTarget(0);
+            _gv.d3Force('charge').strength(0);
+            if (_gv.cooldownTicks) _gv.cooldownTicks(0);
+          }
         }
       }
     }, [dataVersion, sketchModel.editor, pushHistory]);
