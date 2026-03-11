@@ -56,6 +56,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
         target: l.to,
         label: l.name,
         type: l.type,
+        arrowStyle: l.arrowStyle,
       }));
       const Graph3D = (ForceGraph3D as any)({ controlType: 'orbit' })(el);
       Graph3D.width(rect.width).height(rect.height);
@@ -70,7 +71,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
           .nodeResolution(32)
           .linkWidth(1)
           .linkResolution(24)
-          .linkDirectionalArrowLength(3)
+          .linkDirectionalArrowLength((l: any) => (l.arrowStyle ? 5 : 0))
           .linkDirectionalArrowRelPos(1);
 
         // In high quality mode, use custom material for nodes to make them look better (shiny)
@@ -99,7 +100,8 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
           return new THREE.Mesh(geometry, material);
         });
       } else {
-        Graph3D.nodeRelSize(5).nodeResolution(8).linkWidth(0.5).linkResolution(6).nodeThreeObject(null); // Use default
+        Graph3D.nodeRelSize(7).nodeResolution(8).linkWidth(0.5).linkResolution(6).nodeThreeObject(null); // Use default
+        Graph3D.linkDirectionalArrowLength((l: any) => (l.arrowStyle ? 5 : 0)).linkDirectionalArrowRelPos(1);
       }
 
       Graph3D.nodeLabel((n: any) => {
@@ -285,6 +287,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
             target: l.to,
             label: l.name,
             type: l.type,
+            arrowStyle: l.arrowStyle,
           }));
           inst.graphData({ nodes, links });
 

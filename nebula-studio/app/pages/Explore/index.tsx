@@ -167,15 +167,19 @@ const ExplorePage: React.FC = () => {
         }
         node.name = label;
         node.label = label;
-        node.fill = config.nodeColor;
-        node.color = config.nodeColor;
+        if (config.nodeColor) {
+          node.fill = config.nodeColor;
+          node.color = config.nodeColor;
+        }
       });
 
       // Update lines in place
       (data.lines || []).forEach((line: any) => {
         if (!line.style) line.style = {};
-        line.style.stroke = config.edgeColor;
-        line.color = config.edgeColor;
+        if (config.edgeColor) {
+          line.style.stroke = config.edgeColor;
+          line.color = config.edgeColor;
+        }
 
         if (config.edgeArrow) {
           line.arrowStyle = ARROW_STYLE;

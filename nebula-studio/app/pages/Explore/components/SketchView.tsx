@@ -157,6 +157,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             properties: {},
             source: l.from,
             target: l.to,
+            arrowStyle: l.arrowStyle,
           }));
 
           // Reset dagMode by default
@@ -301,6 +302,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           properties: {},
           source: l.from,
           target: l.to,
+          arrowStyle: l.arrowStyle,
         }));
         gv.graphData({ nodes, links });
         gv.d3ReheatSimulation();
@@ -352,6 +354,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             properties: {},
             source: l.from,
             target: l.to,
+            arrowStyle: l.arrowStyle,
           }));
           gv.graphData({ nodes: nodesG, links: linksG });
 
@@ -398,6 +401,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           properties: {},
           source: l.from,
           target: l.to,
+          arrowStyle: l.arrowStyle,
         }));
         gv.graphData({ nodes: nodesG, links: linksG });
         const _gv = gv as any;
@@ -1714,12 +1718,12 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
               }
             })
             .nodeVal(7)
-            .nodeRelSize(5)
+            .nodeRelSize(7)
             .linkSource('source')
             .linkTarget('target')
             .linkColor((link: any) => (link.showSelected ? '#1890ff' : '#999'))
             .linkWidth((link: any) => (link.showSelected ? 3 : 1.5))
-            .linkDirectionalArrowLength(3.5)
+            .linkDirectionalArrowLength((link: any) => (link.arrowStyle ? 5 : 0))
             .linkDirectionalArrowRelPos(1)
             .linkDirectionalParticles((link: any) =>
               (showParticlesRef.current && link.showSelected) || link._forceParticles ? 4 : 0,
@@ -1910,6 +1914,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             properties: {},
             source: l.from,
             target: l.to,
+            arrowStyle: l.arrowStyle,
           }));
           gv.graphData({ nodes, links });
 
@@ -2053,6 +2058,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             properties: {},
             source,
             target,
+            arrowStyle: l.arrowStyle,
             // Keep original name for reference
             _originalName: l.name,
           };
