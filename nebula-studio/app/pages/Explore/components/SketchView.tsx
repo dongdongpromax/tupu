@@ -337,6 +337,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
           // 仅重绘
           gv.nodeColor(gv.nodeColor());
           gv.nodeVal(gv.nodeVal());
+          gv.nodeRelSize(gv.nodeRelSize());
           gv.linkColor(gv.linkColor());
         }
 
@@ -1761,8 +1762,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 }
               }
             })
-            .nodeVal(10)
-            .nodeRelSize(10)
+            .nodeVal((n: any) => n.val || 10)
+            .nodeRelSize(1)
             .linkSource('source')
             .linkTarget('target')
             .linkColor((link: any) => (link.showSelected ? '#1890ff' : '#999'))
@@ -1780,7 +1781,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             .linkDirectionalParticleWidth(4)
             .nodePointerAreaPaint((node: any, color: string, ctx: CanvasRenderingContext2D) => {
               ctx.fillStyle = color;
-              const r = 7;
+              const r = node.val || 10;
               ctx.beginPath();
               ctx.arc(node.x, node.y, r + 2, 0, 2 * Math.PI, false);
               ctx.fill();
@@ -2100,6 +2101,7 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             color: n.fill,
             fill: n.fill,
             strokeColor: n.strokeColor,
+            val: n.val || 10,
             x: pos ? pos.x : undefined,
             y: pos ? pos.y : undefined,
             fx: pos ? pos.fx : undefined,
