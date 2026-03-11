@@ -1737,8 +1737,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
                 }
               }
             })
-            .nodeVal(7)
-            .nodeRelSize(7)
+            .nodeVal(10)
+            .nodeRelSize(10)
             .linkSource('source')
             .linkTarget('target')
             .linkColor((link: any) => (link.showSelected ? '#1890ff' : '#999'))
@@ -1843,8 +1843,8 @@ const SketchView = forwardRef<SketchViewHandle, Props>(
             })
             .nodeCanvasObject((node: any, ctx: CanvasRenderingContext2D, globalScale: number) => {
               const label = node.name || node.label || '';
-              // Use node.val for radius if it exists, otherwise default to 7
-              const r = node.val || 7;
+              // Use node.val for radius if it exists, otherwise default to 10
+              const r = node.val || 10;
 
               // Font size should be responsive to zoom, but with a maximum size to avoid overwhelming the view
               // 12 / globalScale means it's always roughly 12px on screen

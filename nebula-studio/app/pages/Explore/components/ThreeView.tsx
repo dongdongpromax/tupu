@@ -68,7 +68,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
 
       // Config based on quality
       if (quality === 'high') {
-        Graph3D.nodeRelSize(6)
+        Graph3D.nodeRelSize(10)
           .nodeResolution(32)
           .linkWidth(1)
           .linkResolution(24)
@@ -102,7 +102,7 @@ const ThreeView = forwardRef<ThreeViewHandle, Props>(
           return new THREE.Mesh(geometry, material);
         });
       } else {
-        Graph3D.nodeRelSize(7).nodeResolution(8).linkWidth(0.5).linkResolution(6).nodeThreeObject(null); // Use default
+        Graph3D.nodeRelSize(10).nodeResolution(8).linkWidth(0.5).linkResolution(6).nodeThreeObject(null); // Use default
         Graph3D.linkDirectionalArrowLength((l: any) => (l.arrowStyle ? 5 : 0))
           .linkDirectionalArrowRelPos(1)
           .linkCurvature((l: any) => l.curvature || 0);
