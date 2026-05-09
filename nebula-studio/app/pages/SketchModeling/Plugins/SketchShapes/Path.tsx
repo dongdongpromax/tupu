@@ -299,8 +299,8 @@ const Path: LineRender = {
       const matrix = mat2d.create();
       mat2d.translate(matrix, matrix, [to.x, to.y]);
       mat2d.rotate(matrix, matrix, angle);
-      arrow.setAttribute('transform', `matrix(${matrix.join(',')})`);
-      arrowShadow.setAttribute('transform', `matrix(${matrix.join(',')})`);
+      arrow.setAttribute('transform', `matrix(${Array.from(matrix).join(',')})`);
+      arrowShadow.setAttribute('transform', `matrix(${Array.from(matrix).join(',')})`);
     }
     arrow.setAttribute('d', path);
     arrowShadow.setAttribute('d', path);

@@ -9,8 +9,7 @@
     "dev": "vite",
     "dev:go": "cd server/api/studio && make run",
     "build": "tsc && vite build",
-    "preview": "vite preview",
-    "postinstall": "husky install"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@ant-design/icons": "^5.1.3",

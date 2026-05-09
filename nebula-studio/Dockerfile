@@ -11,7 +11,7 @@ RUN npm install
 COPY . /web/
 
 # build and remove front source code
-ENV NODE_OPTIONS=--max_old_space_size=2048
+ENV NODE_OPTIONS=--max_old_space_size=4096
 RUN npm run build
 
 FROM golang:1.21-alpine AS gobuilder

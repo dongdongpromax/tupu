@@ -40,7 +40,7 @@ const RecommendationModal: React.FC<RecommendationModalProps> = ({
       title: '亲密度得分',
       dataIndex: 'score',
       key: 'score',
-      render: (text: any, record: any) => {
+      render: (_text: any, record: any) => {
         // If score is not directly in record, check properties
         // According to typical Nebula output for this algo, it might be in properties._score or similar.
         // Let's check a few possibilities.

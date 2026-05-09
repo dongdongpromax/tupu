@@ -12,6 +12,7 @@ import { getAppConfig } from './build/config';
 import pkg from './package.json';
 
 const appConfig = getAppConfig();
+// const proxyHost = '127.0.0.1:9670';
 const proxyHost = '127.0.0.1:9000';
 
 const htmlPlugin = (data?: Record<string, unknown>): Plugin => {
