@@ -1,15 +1,24 @@
+import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import type { Plugin, ResolvedConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import autoprefixer from 'autoprefixer';
 import postCssPresetEnv from 'postcss-preset-env';
 import ejs from 'ejs';
+import yaml from 'js-yaml';
 import SVGElement from '@vesoft-inc/icons/lib/NebulaGraph-Explorer/svg-tpl.cjs';
 // import legacy from '@vitejs/plugin-legacy';
 // import topLevelAwait from 'vite-plugin-top-level-await';
-import { getAppConfig } from './build/config';
 import pkg from './package.json';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const getAppConfig = () => {
+  const file = fs.readFileSync(path.resolve(__dirname, 'server/api/studio/etc/studio-api.yaml'), 'utf8');
+  return yaml.load(file) as Record<string, unknown>;
+};
 
 const appConfig = getAppConfig();
 // const proxyHost = '127.0.0.1:9670';

@@ -132,7 +132,7 @@ const TemplateModal = (props: IProps) => {
     await setLoading(true);
     const content = await readFileContent(file);
     try {
-      const parseContent = yaml.load(content);
+      const parseContent = yaml.load(content as string) as { sources?: any[] } | null;
       if(typeof parseContent === 'object') {
         let err;
         [validateClient, validateSources].some((strategy) => {
@@ -143,7 +143,7 @@ const TemplateModal = (props: IProps) => {
           throw new Error(err);
         }
         // empty props in yaml will converted to null, but its required in nebula-importer
-        parseContent.sources.forEach(file => {
+        (parseContent.sources || []).forEach(file => {
           if(file.edges) {
             file.edges.forEach(edge => {
               edge.props ||= [];

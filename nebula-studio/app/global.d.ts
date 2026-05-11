@@ -6,6 +6,10 @@ declare module '*.gif';
 declare module '*.bmp';
 declare module '*.tiff';
 declare module '*.less';
+declare module '@vesoft-inc/icons/lib/NebulaGraph-Explorer/svg-tpl.cjs' {
+  const value: string;
+  export default value;
+}
 
 interface Window {
   gConfig: {

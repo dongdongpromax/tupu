@@ -13,6 +13,13 @@ interface IProps {
   onSelect: (space: string) => void;
 }
 
+const DEFAULT_SEARCH_SPACES = ['beijing_demo', 'beijing_test'];
+
+const mergeDefaultSpaces = (spaces: string[]) => {
+  const uniqueSpaces = new Set([...DEFAULT_SEARCH_SPACES, ...spaces]);
+  return Array.from(uniqueSpaces);
+};
+
 const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
   const { schema } = useStore();
   const { intl } = useI18n();
@@ -42,19 +49,19 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
       const data = res.data as any;
       if (res.status === 200 && data?.code === 200) {
         const spaceList = data.data?.graphs || [];
-        setSpaces(spaceList.sort());
+        setSpaces(mergeDefaultSpaces(spaceList).sort());
       } else {
         // Fallback to original method
         const { code, data } = await schema.getSpaces();
         if (code === 0) {
           const spaceList = data?.sort() || [];
           if (spaceList.length === 0) {
-            setSpaces(['demo']);
+            setSpaces(DEFAULT_SEARCH_SPACES);
           } else {
-            setSpaces(spaceList);
+            setSpaces(mergeDefaultSpaces(spaceList).sort());
           }
         } else {
-          setSpaces(['demo']);
+          setSpaces(DEFAULT_SEARCH_SPACES);
         }
       }
     } catch (error) {
@@ -63,12 +70,12 @@ const SpaceSelect: React.FC<IProps> = ({ onSelect }) => {
       if (code === 0) {
         const spaceList = data?.sort() || [];
         if (spaceList.length === 0) {
-          setSpaces(['demo']);
+          setSpaces(DEFAULT_SEARCH_SPACES);
         } else {
-          setSpaces(spaceList);
+          setSpaces(mergeDefaultSpaces(spaceList).sort());
         }
       } else {
-        setSpaces(['demo']);
+        setSpaces(DEFAULT_SEARCH_SPACES);
       }
     }
     setLoading(false);
